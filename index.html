@@ -26,8 +26,7 @@
 <script src="bersama.js"></script>
 <script>
 // Tombol Admin hanya tampil kalau datang dari Admin
-const dariAdmin = new URLSearchParams(location.search).get("dari") === "admin";
-if(dariAdmin) el("btnAdmin").style.display = "inline-flex";
+if(dariAdmin()) el("btnAdmin").style.display = "inline-flex";
 
 // Menu etalase dari bersama.js
 muatEtalase();
