@@ -211,18 +211,14 @@ function info(teks){
 }
 
 // ===== Popup hasil simpan dan hapus =====
-function popupTersimpan(teks){
-  return tanya(teks || "Data berhasil disimpan.",
-    { ikon: "✅", judul: "Data Tersimpan", oke: "OK", satuTombol: true });
-}
-function popupTerhapus(teks){
-  return tanya(teks || "Data berhasil dihapus.",
-    { ikon: "✅", judul: "Berhasil Dihapus", oke: "OK", satuTombol: true });
-}
-function popupGagal(teks, judul){
-  return tanya(teks || "Gagal menyimpan, coba lagi",
-    { ikon: "❌", judul: judul || "Gagal Menyimpan", oke: "OK", bahaya: true, satuTombol: true });
-}
+const popupHasil = (ikon, judul, teks, bahaya) =>
+  tanya(teks, { ikon, judul, oke: "OK", bahaya, satuTombol: true });
+const popupTersimpan = teks =>
+  popupHasil("✅", "Data Tersimpan", teks || "Data berhasil disimpan.");
+const popupTerhapus = teks =>
+  popupHasil("✅", "Berhasil Dihapus", teks || "Data berhasil dihapus.");
+const popupGagal = (teks, judul) =>
+  popupHasil("❌", judul || "Gagal Menyimpan", teks || "Gagal menyimpan, coba lagi", true);
 
 // ===== Popup sentuh, layar penuh, layar tetap menyala =====
 let sudahSentuh = false;
