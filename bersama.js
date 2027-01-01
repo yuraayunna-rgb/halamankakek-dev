@@ -63,9 +63,8 @@ function pasangSamaran(input){
   const data = { nilai: "" };
   samaranPin.set(input, data);
   input.type = "text";
-  input.autocomplete = "off";
-  input.setAttribute("autocapitalize", "off");
-  input.setAttribute("autocorrect", "off");
+    ["autocomplete", "autocapitalize", "autocorrect"]
+    .forEach(a => input.setAttribute(a, "off"));
   input.spellcheck = false;
   const sisip = teks => {
     const awal = input.selectionStart ?? data.nilai.length;
