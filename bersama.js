@@ -544,7 +544,13 @@ function pasangTombolKeluar(){
 
 // ===== Penanda DEV di Kasir dan Admin =====
 function pasangPenandaDev(){
-  if(!location.pathname.includes("halamankakek-dev")) return;
+  if(!location.pathname.includes("halamankakek-dev")){
+    const ikonProd = document.createElement("link");
+    ikonProd.rel = "icon";
+    ikonProd.href = "logo.png";
+    document.head.appendChild(ikonProd);
+    return;
+  }
   if(document.querySelector(".penandaDev")) return;
   if(!document.title.startsWith("[DEV]"))
     document.title = "[DEV] " + document.title;
