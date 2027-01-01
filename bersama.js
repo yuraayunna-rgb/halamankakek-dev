@@ -452,10 +452,9 @@ function chipsVarianEtalase(m){
 }
 async function muatEtalase(){
   const data = await (await fetch(API)).json();
-  dataEtalase.menu = data.menu;
-  dataEtalase.kategori = data.kategori;
-  dataEtalase.varian = data.varian || [];
-  dataEtalase.bestSeller = data.bestSeller || [];
+  ["menu", "kategori", "varian", "bestSeller"].forEach(kunci => {
+    dataEtalase[kunci] = data[kunci] || [];
+  });
   renderEtalase();
 }
 function pilihKategoriEtalase(nama){
