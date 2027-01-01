@@ -7,47 +7,47 @@ const QRIS_STATIS = "00020101021126570011ID.DANA.WWW0118936009153038536349020903
 const el = id => document.getElementById(id);
 const rp = n => "Rp" + Number(n).toLocaleString("id-ID");
 const pad = n => String(n).padStart(2, "0");
-function rpSingkat(n){
+const rpSingkat = n => {
   n = Number(n || 0);
   if(n >= 1000000)
     return "Rp" + (n / 1000000).toFixed(1).replace(".", ",").replace(",0", "") + "jt";
   if(n >= 1000)
     return "Rp" + Math.round(n / 1000) + "rb";
   return rp(n);
-}
+};
 const tglStr = d =>
   [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
 const tiketKasir = () => ambilTiket("tiketKasir");
 const tiketAktif = () => tiketKasir() || tiketAdmin();
-function kembaliKeAdmin(){
+const kembaliKeAdmin = () => {
   sessionStorage.removeItem("tiketAdmin");
   location.replace("admin.html");
-}
-async function kirimServer(data){
+};
+const kirimServer = async data => {
   const res = await fetch(API, {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
     body: JSON.stringify(data)
   });
   return res.json();
-}
-async function ambilJson(url){
+};
+const ambilJson = async url => {
   const batal = new AbortController();
   const timer = setTimeout(() => batal.abort(), 15000);
   try{
     const res = await fetch(url, { signal: batal.signal });
     return await res.json();
   }finally{ clearTimeout(timer); }
-}
-function pasangLink(rel, href){
+};
+const pasangLink = (rel, href) => {
   const link = document.createElement("link");
   link.rel = rel;
   link.href = href;
   document.head.appendChild(link);
   return link;
-}
+};
 
 // ===== Penyamaran PIN: tampil titik-titik di semua browser =====
 // Kolomnya teks biasa, bukan password, supaya Chrome tidak menganggapnya
@@ -63,7 +63,7 @@ const pasangSamaran = input => {
   const data = { nilai: "" };
   samaranPin.set(input, data);
   input.type = "text";
-    ["autocomplete", "autocapitalize", "autocorrect"]
+  ["autocomplete", "autocapitalize", "autocorrect"]
     .forEach(a => input.setAttribute(a, "off"));
   input.spellcheck = false;
   const sisip = teks => {
@@ -113,7 +113,7 @@ const pasangSamaran = input => {
       tampilSamaran(input);
     }
   });
-}
+};
 const nilaiSamaran = input =>
   samaranPin.get(input)?.nilai ?? input.value;
 const kosongkanSamaran = input => {
@@ -125,7 +125,7 @@ const kosongkanSamaran = input => {
 // ===== Cek PIN dan modal password =====
 let pesanPinTerakhir = "";
 let tiketDiskonTerakhir = "";
-async function cekPinJenis(jenis, pin){
+const cekPinJenis = async (jenis, pin) => {
   try{
     const hasil = await kirimServer(
       { action: "cekPin", jenis, pin: String(pin || "") });
@@ -133,9 +133,9 @@ async function cekPinJenis(jenis, pin){
     if(hasil.ok && hasil.tiketDiskon) tiketDiskonTerakhir = hasil.tiketDiskon;
     return hasil.ok === true;
   }catch(e){ pesanPinTerakhir = "Gagal terhubung, coba lagi"; return false; }
-}
+};
 const cekPinAdmin = pin => cekPinJenis("admin", pin);
-function mintaPassword(judul){
+const mintaPassword = judul => {
   if(!el("modalPw")){
     document.body.insertAdjacentHTML("beforeend", `
     <div id="modalPw" class="modalTengah no-print"><div class="kotakPw">
@@ -160,8 +160,8 @@ function mintaPassword(judul){
     el("pwBatal").onclick = () => selesai(null);
     input.onkeydown = e => { if(e.key === "Enter") selesai(nilaiSamaran(input)); };
   });
-}
-async function mintaPinAdmin(judul, pesanSalah){
+};
+const mintaPinAdmin = async (judul, pesanSalah) => {
   const pin = await mintaPassword(judul);
   if(pin === null) return false;
   if(!(await cekPinAdmin(pin))){
@@ -169,10 +169,10 @@ async function mintaPinAdmin(judul, pesanSalah){
     return false;
   }
   return true;
-}
+};
 
 // ===== Modal tanya dan info =====
-function tanya(teks, opsi){
+const tanya = (teks, opsi) => {
   opsi = opsi || {};
   if(!el("modalTanya")){
     document.body.insertAdjacentHTML("beforeend", `
@@ -201,7 +201,7 @@ function tanya(teks, opsi){
     oke.onclick = () => selesai(true);
     batal.onclick = () => selesai(false);
   });
-}
+};
 const info = teks =>
   tanya(teks, { ikon: "ℹ️", judul: "Perhatian", satuTombol: true });
 
@@ -218,12 +218,13 @@ const popupGagal = (teks, judul) =>
 // ===== Popup sentuh, layar penuh, layar tetap menyala =====
 let sudahSentuh = false;
 let tanpaFullscreen = false;
-async function jagaLayar(){ try{ await navigator.wakeLock.request("screen"); }catch(e){} }
-function masukFullscreen(){
+const jagaLayar = async () => { try{ await navigator.wakeLock.request("screen"); }catch(e){} };
+const masukFullscreen = () => {
   if(tanpaFullscreen) return;
   if(!document.fullscreenElement && document.documentElement.requestFullscreen)
     document.documentElement.requestFullscreen().catch(() => {});
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 function aktifkanSentuh(){
   sudahSentuh = true;
   el("popupSentuh").style.display = "none";
@@ -238,7 +239,7 @@ document.addEventListener("pointerdown", () => {
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "visible" && sudahSentuh) jagaLayar();
 });
-function siapkanSentuh(opsi){
+const siapkanSentuh = opsi => {
   opsi = opsi || {};
   document.body.insertAdjacentHTML("afterbegin", `
   <div id="popupSentuh" class="no-print" onclick="aktifkanSentuh()"><div class="kotakSentuh">
@@ -251,11 +252,11 @@ function siapkanSentuh(opsi){
     el("popupSentuh").style.display = "none";
     jagaLayar();
   }
-}
+};
 
 // ===== QRIS =====
 const isQris = p => String(p.metode).toUpperCase().includes("QRIS");
-function crc16(teks){
+const crc16 = teks => {
   let crc = 0xFFFF;
   for(let i = 0; i < teks.length; i++){
     crc ^= teks.charCodeAt(i) << 8;
@@ -264,16 +265,16 @@ function crc16(teks){
     crc &= 0xFFFF;
   }
   return crc.toString(16).toUpperCase().padStart(4, "0");
-}
-function qrisDinamis(total){
+};
+const qrisDinamis = total => {
   const nominal = String(Math.round(Number(total) || 0));
   let kode = QRIS_STATIS.replace("010211", "010212").slice(0, -8);
   const posisi = kode.indexOf("scope") >= 0 ? 0 : kode.indexOf("5802ID");
   kode = kode.slice(0, posisi) + "54" + String(nominal.length).padStart(2, "0") +
     nominal + kode.slice(posisi) + "6304";
   return kode + crc16(kode);
-}
-function diskonDari(p){
+};
+const diskonDari = p => {
   const pr = String(p.catatan || "").match(
     /Diskon\s+(\d+)%:\s*[−-]\s*Rp([\d.]+)\s+dari\s+Rp([\d.]+)/);
   if(!pr) return null;
@@ -282,7 +283,7 @@ function diskonDari(p){
     potongan: Number(pr[2].replace(/\./g, "")),
     subtotal: Number(pr[3].replace(/\./g, ""))
   };
-}
+};
 
 // Poster QRIS dinamis untuk Kasir dan LayarQR: krem hijau, logo QRIS
 // besar di atas, logo kakek hitam di tengah QR tingkat Q, bingkai
@@ -294,7 +295,7 @@ const muatGambar = src => new Promise(resolve => {
   img.onerror = () => resolve(null);
   img.src = src;
 });
-async function buatKanvasQris(p){
+const buatKanvasQris = async p => {
   const [logoQris, logoKakek] = await Promise.all(
     [muatGambar("qris.png"), muatGambar("logo.png")]);
   try{ await document.fonts.load("600 78px Fraunces"); }catch(e){}
@@ -401,19 +402,18 @@ async function buatKanvasQris(p){
   x.strokeStyle = HIJAU; x.lineWidth = 6;
   x.beginPath(); x.roundRect(36, 36, W - 72, H - 72, 104); x.stroke();
   return c;
-}
+};
 
 // ===== Best Seller =====
-function peringkatBestSeller(menuBestSeller, m){
-  return menuBestSeller.findIndex(b =>
+const peringkatBestSeller = (menuBestSeller, m) =>
+  menuBestSeller.findIndex(b =>
     typeof b === "string" ? b === m.nama
       : b.nama === m.nama && (!b.kategori || b.kategori === m.kategori));
-}
-function badgeBestSeller(menuBestSeller, m, kelas){
+const badgeBestSeller = (menuBestSeller, m, kelas) => {
   const peringkat = peringkatBestSeller(menuBestSeller, m);
   if(peringkat < 0 || peringkat > 2) return "";
   return `<span class="${kelas}">${"⭐".repeat(3 - peringkat)} Best Seller ${peringkat + 1}</span>`;
-}
+};
 
 // ===== Menu etalase: dipakai Index dan LayarQR =====
 // Nama diberi akhiran Etalase supaya tidak bentrok dengan
@@ -423,7 +423,7 @@ const isAktifEtalase = x => x.aktif === true || x.aktif === "TRUE" ||
   x.aktif === "true" || x.aktif === undefined;
 const varianEtalase = m => dataEtalase.varian.filter(
   v => v.kategori === m.kategori && v.menu === m.nama);
-function hargaRingkasEtalase(m){
+const hargaRingkasEtalase = m => {
   const subs = varianEtalase(m);
   if(!subs.length) return rp(m.harga);
   const grups = [...new Set(subs.map(v => v.grup))];
@@ -434,8 +434,8 @@ function hargaRingkasEtalase(m){
     max += Math.max(...harga);
   });
   return min === max ? rp(min) : rp(min) + " - " + rp(max);
-}
-function chipsVarianEtalase(m){
+};
+const chipsVarianEtalase = m => {
   const subs = varianEtalase(m);
   if(!subs.length) return "";
   const grups = [...new Set(subs.map(v => v.grup))];
@@ -443,19 +443,20 @@ function chipsVarianEtalase(m){
     .filter(v => v.grup === g)
     .map(v => `<span class="chip">${v.pilihan}${Number(v.harga) > 0 ? " · " + rp(v.harga) : ""}</span>`)
     .join("")}</div>`).join("");
-}
-async function muatEtalase(){
+};
+const muatEtalase = async () => {
   const data = await (await fetch(API)).json();
   ["menu", "kategori", "varian", "bestSeller"].forEach(kunci => {
     dataEtalase[kunci] = data[kunci] || [];
   });
   renderEtalase();
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 function pilihKategoriEtalase(nama){
   dataEtalase.katAktif = nama;
   renderEtalase();
 }
-function renderEtalase(){
+const renderEtalase = () => {
   if(!dataEtalase.katAktif){
     el("daftar").innerHTML = `<div class="grid">${dataEtalase.kategori.map(k => `
       <div class="kat" onclick="pilihKategoriEtalase('${k.nama}')">
@@ -480,10 +481,10 @@ function renderEtalase(){
         ${chipsVarianEtalase(m)}
       </div>`;
     }).join("") || '<div class="kosong">Belum ada menu di kategori ini</div>'}`;
-}
+};
 
 // ===== Logo di semua halaman =====
-function pasangLogo(){
+const pasangLogo = () => {
   const diIndex = document.body.classList.contains("halaman-index") ||
     document.body.classList.contains("halaman-layarqr");
   const lebar = diIndex ? 280 : 200;
@@ -499,10 +500,10 @@ function pasangLogo(){
     else if(kepala) wadah.insertBefore(img, kepala);
     else wadah.insertBefore(img, wadah.firstChild);
   });
-}
+};
 
 // ===== Kredit di semua halaman =====
-function pasangKredit(){
+const pasangKredit = () => {
   document.querySelectorAll("#login, .wrap").forEach(wadah => {
     if(wadah.querySelector(".kreditAthena")) return;
     const kredit = document.createElement("div");
@@ -513,10 +514,10 @@ function pasangKredit(){
       <img src="athena-tulisan2.jpg" alt="Athena Digital Solutions" style="width:140px!important;height:auto;display:block;margin:0 auto">`;
     wadah.appendChild(kredit);
   });
-}
+};
 
 // ===== Tombol Keluar di Backend, Kasir, Laporan =====
-function keluarHalaman(){
+const keluarHalaman = () => {
   const admin = tiketAdmin(), kasir = tiketKasir();
   sessionStorage.removeItem("tiketAdmin");
   sessionStorage.removeItem("tiketKasir");
@@ -524,8 +525,8 @@ function keluarHalaman(){
     if(tiket) kirimServer({ action: "keluar", tiket }).catch(() => {});
   });
   location.replace(admin ? "admin" : "kasir");
-}
-function pasangTombolKeluar(){
+};
+const pasangTombolKeluar = () => {
   const kelas = document.body.classList;
   if(kelas.contains("halaman-index") || kelas.contains("halaman-admin") ||
      kelas.contains("halaman-layarqr")) return;
@@ -540,10 +541,10 @@ function pasangTombolKeluar(){
   const btnAdmin = wadah.querySelector(".btn-admin");
   if(btnAdmin) btnAdmin.after(tombol);
   else wadah.insertBefore(tombol, wadah.firstChild);
-}
+};
 
 // ===== Penanda DEV di Kasir dan Admin =====
-function pasangPenandaDev(){
+const pasangPenandaDev = () => {
   if(!location.pathname.includes("halamankakek-dev")){
     pasangLink("icon", "logo.png");
     pasangLink("apple-touch-icon", "logo.png");
@@ -552,7 +553,7 @@ function pasangPenandaDev(){
   if(document.querySelector(".penandaDev")) return;
   if(!document.title.startsWith("[DEV]"))
     document.title = "[DEV] " + document.title;
-    const ikon = pasangLink("icon", "data:" + "image/svg+xml," + encodeURIComponent(
+  const ikon = pasangLink("icon", "data:" + "image/svg+xml," + encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
     "<circle cx='50' cy='50' r='48' fill='#c0392b'/>" +
     "<text x='50' y='62' font-size='34' font-weight='700' " +
@@ -567,11 +568,11 @@ function pasangPenandaDev(){
     "letter-spacing:2px;padding:4px 10px;border-radius:999px;" +
     "pointer-events:none";
   document.body.appendChild(penanda);
-}
-function pasangLogoKredit(){
+};
+const pasangLogoKredit = () => {
   [pasangLogo, pasangKredit, pasangTombolKeluar, pasangPenandaDev]
     .forEach(pasang => pasang());
-}
+};
 if(document.readyState === "loading")
   document.addEventListener("DOMContentLoaded", pasangLogoKredit);
-else pasangLogoKredit();                       
+else pasangLogoKredit();
