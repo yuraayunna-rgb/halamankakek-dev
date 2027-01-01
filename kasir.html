@@ -121,7 +121,6 @@ let catatanTerbuka=new Set(),notaQrisManual=null,adaVerif=false,timerVerif=null,
 let nominalBayar={},sudahMulai=false,modeEdit=null,menuTermuat=false;
 try{nominalBayar=JSON.parse(localStorage.getItem("nominalBayarHK")||"{}")}catch(e){}
 const simpanNominalBayar=()=>localStorage.setItem("nominalBayarHK",JSON.stringify(nominalBayar));
-const isAktifManual=x=>x.aktif===true||x.aktif==="TRUE"||x.aktif==="true"||x.aktif===undefined;
 const cariNota=nota=>dataTerakhir.find(x=>x.nota===nota);
 // Harga beku dari rincian tersimpan, pesanan lama dihitung dari menu
 const hargaBeku=(p,nama)=>{
@@ -214,7 +213,7 @@ muat();setInterval(muat,3000);
 muatMenu();
 setInterval(()=>{if(el("modalManual").style.display!=="flex")muatMenu()},30000);
 };
-const varianDari=m=>semuaVarian.filter(v=>v.kategori===m.kategori&&v.menu===m.nama&&isAktifManual(v));
+const varianDari=m=>semuaVarian.filter(v=>v.kategori===m.kategori&&v.menu===m.nama&&isAktifMenu(v));
 const kombinasiManual=i=>{
 const m=semuaMenuManual[i],vars=varianDari(m);
 if(!vars.length)return{nama:m.nama,harga:Number(m.harga||0)};
@@ -337,7 +336,7 @@ const renderManual=()=>{
 el("chipKategoriManual").innerHTML=["Semua",...semuaKategoriManual.map(k=>k.nama)].map(k=>
 `<button class="${k===kategoriManualAktif?"aktif":""}" onclick="pilihKategoriManual('${k}')">${k}</button>`).join("");
 el("daftarMenuManual").innerHTML=semuaMenuManual.map((m,i)=>({m,i}))
-.filter(({m})=>isAktifManual(m)&&(cariManual
+.filter(({m})=>isAktifMenu(m)&&(cariManual
 ?m.nama.toLowerCase().includes(cariManual)
 :kategoriManualAktif&&(kategoriManualAktif==="Semua"||m.kategori===kategoriManualAktif)))
 .map(({m,i})=>{
@@ -535,11 +534,6 @@ tanggalFilter=tgl||tanggalHariIni();
 el("pilihTanggal").value=tanggalFilter;renderDaftar();muat();
 }
 const tanggalHariIni=()=>tglStr(new Date());
-const tanggalDari=p=>{
-if(p.tanggal)return p.tanggal;
-const d=new Date(p.waktu);
-return isNaN(d)?"":tglStr(d);
-};
 const tanggalTampil=p=>{
 const tgl=tanggalDari(p);
 return tgl?new Date(tgl+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
@@ -630,10 +624,6 @@ kotak.innerHTML=`
 <div class="kotak"><small>TUNAI · ${tunai.length} TRANSAKSI</small><b>${rp(jumlah(tunai))}</b></div>
 <div class="kotak"><small>QRIS · ${qris.length} TRANSAKSI</small><b>${rp(jumlah(qris))}</b></div>
 <div class="kotak diskon"><small>TOTAL POTONGAN DISKON · ${lunas.filter(p=>diskonDari(p)).length} TRANSAKSI</small><b>− ${rp(totalDiskon)}</b></div>`;
-};
-const pisahItem=s=>{
-const m=s.match(/^(.*) x(\d+)$/);
-return m?{nama:m[1],qty:+m[2]}:{nama:s,qty:1};
 };
 const renderDaftar=()=>{
 renderOmzet();
