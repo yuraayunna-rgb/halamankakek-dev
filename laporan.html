@@ -97,20 +97,20 @@ siapkanSentuh({
   tanpaPopup: new URLSearchParams(location.search).get("dari") === "admin" || !!tiketAdmin()
 });
 
-async function kirim(data){
+const kirim = async data => {
   const hasil = await kirimServer({ ...data, tiket: tiketAdmin() });
   if(!hasil.ok && hasil.pesan === "Tidak berhak") kembaliKeAdmin();
   return hasil;
-}
-function bukaPanel(){
-  document.getElementById("panel").style.display="block";
-  document.getElementById("keluarTanggal").value = tglStr(new Date());
+};
+const bukaPanel = () => {
+  el("panel").style.display = "block";
+  el("keluarTanggal").value = tglStr(new Date());
   cepat("hari");
   muat();
   if(!timerMuat) timerMuat = setInterval(muat, 3000);
-}
+};
 // Hanya tiket Admin yang boleh membuka halaman ini
-(async function(){
+(async () => {
   if(!tiketAdmin()){ kembaliKeAdmin(); return; }
   try{
     const hasil = await kirim({ action:"cekSesi" });
@@ -121,8 +121,9 @@ function bukaPanel(){
   }
   bukaPanel();
 })();
+// Tetap function: dipanggil dari onclick di HTML
 function toggleCatatPengeluaran(){
-  const menu = document.getElementById("menuCatatPengeluaran");
+  const menu = el("menuCatatPengeluaran");
   menu.style.display = menu.style.display === "none" ? "block" : "none";
 }
 function cepat(jenis){
@@ -143,16 +144,16 @@ function cepat(jenis){
     dari = tglStr(new Date(kini.getFullYear(), kini.getMonth(), 1));
     sampai = tglStr(new Date(kini.getFullYear(), kini.getMonth()+1, 0));
   }
-  document.getElementById("dari").value = dari;
-  document.getElementById("sampai").value = sampai;
-  document.getElementById("cepatHari").classList.toggle("aktif", jenis==="hari");
-  document.getElementById("cepatKemarin").classList.toggle("aktif", jenis==="kemarin");
-  document.getElementById("cepatMinggu").classList.toggle("aktif", jenis==="minggu");
-  document.getElementById("cepatBulan").classList.toggle("aktif", jenis==="bulan");
-  document.getElementById("cepatSemua").classList.toggle("aktif", jenis==="semua");
+  el("dari").value = dari;
+  el("sampai").value = sampai;
+  el("cepatHari").classList.toggle("aktif", jenis === "hari");
+  el("cepatKemarin").classList.toggle("aktif", jenis === "kemarin");
+  el("cepatMinggu").classList.toggle("aktif", jenis === "minggu");
+  el("cepatBulan").classList.toggle("aktif", jenis === "bulan");
+  el("cepatSemua").classList.toggle("aktif", jenis === "semua");
   render();
 }
-async function muat(){
+const muat = async () => {
   try{
     const tiket = encodeURIComponent(tiketAdmin());
     const [resPesanan, resPengeluaran] = await Promise.all([
@@ -167,21 +168,22 @@ async function muat(){
     }
     dataTerakhir = data.pesanan;
     pengeluaranTerakhir = dataKeluar.pengeluaran || [];
-    document.getElementById("info").textContent = dataTerakhir.length + " pesanan tercatat";
+    el("info").textContent = dataTerakhir.length + " pesanan tercatat";
     render();
   }catch(e){}
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 function editPengeluaran(id){
   const p = pengeluaranTerakhir.find(x => x.id === id);
   if(!p) return;
   idEditPengeluaran = id;
-  document.getElementById("keluarTanggal").value = p.tanggal;
-  document.getElementById("keluarKategori").value = p.kategori;
-  document.getElementById("keluarKeterangan").value = p.keterangan;
-  document.getElementById("keluarJumlah").value = Math.abs(Number(p.jumlah || 0));
-  document.getElementById("btnSimpanKeluar").textContent = "Simpan Perubahan";
-  document.getElementById("menuCatatPengeluaran").style.display = "block";
-  document.getElementById("kartuCatatPengeluaran").scrollIntoView({behavior:"smooth"});
+  el("keluarTanggal").value = p.tanggal;
+  el("keluarKategori").value = p.kategori;
+  el("keluarKeterangan").value = p.keterangan;
+  el("keluarJumlah").value = Math.abs(Number(p.jumlah || 0));
+  el("btnSimpanKeluar").textContent = "Simpan Perubahan";
+  el("menuCatatPengeluaran").style.display = "block";
+  el("kartuCatatPengeluaran").scrollIntoView({behavior:"smooth"});
 }
 async function hapusPengeluaran(id){
   const p = pengeluaranTerakhir.find(x => x.id === id);
@@ -190,7 +192,7 @@ async function hapusPengeluaran(id){
     "Password salah, tidak dihapus"))) return;
   if(!await tanya("Hapus " + p.kategori + " " + rp(Math.abs(p.jumlah)) + "?",
     {ikon:"🗑️", judul:"Hapus Catatan", oke:"Hapus", bahaya:true})) return;
-  const hasil = await kirim({ action: "hapusPengeluaran", id: id });
+  const hasil = await kirim({ action: "hapusPengeluaran", id });
   if(!hasil.ok){
     await popupGagal(hasil.pesan || "Gagal menghapus, coba lagi", "Gagal Menghapus");
     return;
@@ -199,26 +201,23 @@ async function hapusPengeluaran(id){
   await popupTerhapus("Catatan " + p.kategori + " " + rp(Math.abs(p.jumlah)) + " berhasil dihapus.");
 }
 async function simpanPengeluaran(){
-  const tanggal = document.getElementById("keluarTanggal").value;
-  const kategori = document.getElementById("keluarKategori").value;
-  const keterangan = document.getElementById("keluarKeterangan").value.trim();
-  const jumlahInput = Number(document.getElementById("keluarJumlah").value || 0);
+  const tanggal = el("keluarTanggal").value;
+  const kategori = el("keluarKategori").value;
+  const keterangan = el("keluarKeterangan").value.trim();
+  const jumlahInput = Number(el("keluarJumlah").value || 0);
   if(!tanggal || jumlahInput <= 0){
     await popupGagal("Tanggal dan jumlah wajib diisi");
     return;
   }
   const jumlah = jumlahInput;
   const sedangEdit = !!idEditPengeluaran;
-  const btn = document.getElementById("btnSimpanKeluar");
+  const btn = el("btnSimpanKeluar");
   btn.disabled = true;
   btn.textContent = "Menyimpan...";
   const hasil = await kirim({
     action: idEditPengeluaran ? "ubahPengeluaran" : "tambahPengeluaran",
     id: idEditPengeluaran,
-    tanggal: tanggal,
-    kategori: kategori,
-    keterangan: keterangan,
-    jumlah: jumlah
+    tanggal, kategori, keterangan, jumlah
   });
   btn.disabled = false;
   if(!hasil.ok){
@@ -227,27 +226,25 @@ async function simpanPengeluaran(){
     return;
   }
   idEditPengeluaran = null;
-  document.getElementById("keluarTanggal").value = tglStr(new Date());
-  document.getElementById("keluarKeterangan").value = "";
-  document.getElementById("keluarJumlah").value = "";
+  el("keluarTanggal").value = tglStr(new Date());
+  el("keluarKeterangan").value = "";
+  el("keluarJumlah").value = "";
   btn.textContent = "Simpan";
-  document.getElementById("menuCatatPengeluaran").style.display = "none";
+  el("menuCatatPengeluaran").style.display = "none";
   muat();
   await popupTersimpan(sedangEdit ? "Perubahan berhasil disimpan." : "Catatan berhasil disimpan.");
 }
-function tanggalDari(p){
+const tanggalDari = p => {
   if(p.tanggal) return p.tanggal;
   const d = new Date(p.waktu);
-  if(isNaN(d)) return "";
-  return tglStr(d);
-}
-function labelTanggal(tgl){
-  return new Date(tgl + "T00:00:00").toLocaleDateString("id-ID",
-    {day:"numeric",month:"long",year:"numeric"});
-}
-function renderGrafik(lunas){
-  const dari = document.getElementById("dari").value;
-  const sampai = document.getElementById("sampai").value;
+  return isNaN(d) ? "" : tglStr(d);
+};
+const labelTanggal = tgl =>
+  new Date(tgl + "T00:00:00").toLocaleDateString("id-ID",
+    {day:"numeric", month:"long", year:"numeric"});
+const renderGrafik = lunas => {
+  const dari = el("dari").value;
+  const sampai = el("sampai").value;
   const titik = [];
   let keterangan = "";
   let langkahLabel = 1;
@@ -337,7 +334,7 @@ function renderGrafik(lunas){
   const yDari = nilai => atas + tinggi - nilai / maks * tinggi;
   const garis = titik.map((t,i) => xDari(i).toFixed(1) + "," + yDari(t.total).toFixed(1)).join(" ");
   const area = kiri + "," + (atas + tinggi) + " " + garis + " " + (kiri + lebar) + "," + (atas + tinggi);
-  document.getElementById("grafik").innerHTML = `
+  el("grafik").innerHTML = `
   <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik penjualan">
     <defs>
       <linearGradient id="gradGrafik" x1="0" y1="0" x2="0" y2="1">
@@ -359,13 +356,14 @@ function renderGrafik(lunas){
       ${i % langkahLabel === 0 || i === titik.length - 1 ? `
       <text x="${xDari(i)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#8a9682">${t.label}</text>` : ""}`).join("")}
   </svg>`;
-  document.getElementById("infoGrafik").textContent =
+  el("infoGrafik").textContent =
     keterangan + " · Total " + rp(totalGrafik) +
     " · Sentuh titik untuk melihat nominalnya";
-}
+};
+// Tetap function: dipanggil dari onchange di HTML
 function render(){
-  const dari = document.getElementById("dari").value;
-  const sampai = document.getElementById("sampai").value;
+  const dari = el("dari").value;
+  const sampai = el("sampai").value;
   const lunas = dataTerakhir.filter(p => {
     if(p.status !== "Selesai" || p.bayar !== "Sudah Bayar") return false;
     const tgl = tanggalDari(p);
@@ -378,36 +376,33 @@ function render(){
     if(sampai && p.tanggal > sampai) return false;
     return true;
   });
-  document.getElementById("periodeCetak").textContent =
+  el("periodeCetak").textContent =
     dari && sampai
       ? (dari === sampai ? labelTanggal(dari) : labelTanggal(dari) + " - " + labelTanggal(sampai))
       : "Semua Periode";
-  const total = lunas.reduce((t,p)=>t+Number(p.total||0),0);
-  const totalDiskon = lunas.reduce((t,p)=>{
-    const d = diskonDari(p);
-    return t + (d ? d.potongan : 0);
-  },0);
+  const total = lunas.reduce((t,p) => t + Number(p.total || 0), 0);
+  const totalDiskon = lunas.reduce((t,p) => t + (diskonDari(p)?.potongan || 0), 0);
   const jmlDiskon = lunas.filter(p => diskonDari(p)).length;
-  const totalKeluar = keluar.reduce((t,p)=>
+  const totalKeluar = keluar.reduce((t,p) =>
     t + (p.kategori === "Pinjaman"
-      ? -Math.abs(Number(p.jumlah||0))
-      : Number(p.jumlah||0)), 0);
+      ? -Math.abs(Number(p.jumlah || 0))
+      : Number(p.jumlah || 0)), 0);
   const laba = total - totalKeluar;
   const totalKeluarBiasa = keluar
     .filter(p => p.kategori !== "Pinjaman" && p.kategori !== "Pembayaran Piutang")
-    .reduce((t,p)=>t+Number(p.jumlah||0),0);
+    .reduce((t,p) => t + Number(p.jumlah || 0), 0);
   const totalPinjaman = pengeluaranTerakhir
     .filter(p => p.kategori === "Pinjaman")
-    .reduce((t,p)=>t+Math.abs(Number(p.jumlah||0)),0);
+    .reduce((t,p) => t + Math.abs(Number(p.jumlah || 0)), 0);
   const totalBayarPiutang = pengeluaranTerakhir
     .filter(p => p.kategori === "Pembayaran Piutang")
-    .reduce((t,p)=>t+Number(p.jumlah||0),0);
+    .reduce((t,p) => t + Number(p.jumlah || 0), 0);
   const piutang = Math.max(0, totalPinjaman - totalBayarPiutang);
-  const qris = lunas.filter(p=>String(p.metode).toUpperCase().includes("QRIS"));
-  const tunai = lunas.filter(p=>!String(p.metode).toUpperCase().includes("QRIS"));
-  const jumlah = arr => arr.reduce((t,p)=>t+Number(p.total||0),0);
+  const qris = lunas.filter(isQris);
+  const tunai = lunas.filter(p => !isQris(p));
+  const jumlah = arr => arr.reduce((t,p) => t + Number(p.total || 0), 0);
   const rata = lunas.length ? Math.round(total / lunas.length) : 0;
-  document.getElementById("ringkasan").innerHTML = `
+  el("ringkasan").innerHTML = `
     <div class="kotak utama"><small>TOTAL PENJUALAN</small><b>${rp(total)}</b></div>
     <div class="kotak"><small>TRANSAKSI</small><b>${lunas.length}</b></div>
     <div class="kotak"><small>TUNAI · ${tunai.length} TRANSAKSI</small><b>${rp(jumlah(tunai))}</b></div>
@@ -427,33 +422,33 @@ function render(){
       menu[nama] = (menu[nama] || 0) + qty;
     });
   });
-  const menuUrut = Object.entries(menu).sort((a,b)=>b[1]-a[1]);
-  document.getElementById("menuTerlaris").innerHTML = menuUrut.length ? `
+  const menuUrut = Object.entries(menu).sort((a,b) => b[1] - a[1]);
+  el("menuTerlaris").innerHTML = menuUrut.length ? `
     <table>
       <tr><th>Menu</th><th>Terjual</th></tr>
-      ${menuUrut.map(([nama,qty])=>`<tr><td>${nama}</td><td><b>${qty}</b></td></tr>`).join("")}
+      ${menuUrut.map(([nama,qty]) => `<tr><td>${nama}</td><td><b>${qty}</b></td></tr>`).join("")}
     </table>` : `<div class="kosong">Tidak ada penjualan di periode ini</div>`;
   const hari = {};
   lunas.forEach(p => {
     const tgl = tanggalDari(p);
-    if(!hari[tgl]) hari[tgl] = {transaksi:0,total:0};
+    if(!hari[tgl]) hari[tgl] = {transaksi:0, total:0};
     hari[tgl].transaksi++;
-    hari[tgl].total += Number(p.total||0);
+    hari[tgl].total += Number(p.total || 0);
   });
-  const hariUrut = Object.entries(hari).sort((a,b)=>a[0] < b[0] ? -1 : 1);
-  document.getElementById("perHari").innerHTML = hariUrut.length ? `
+  const hariUrut = Object.entries(hari).sort((a,b) => a[0] < b[0] ? -1 : 1);
+  el("perHari").innerHTML = hariUrut.length ? `
     <table>
       <tr><th>Tanggal</th><th>Transaksi</th><th>Total</th></tr>
-      ${hariUrut.map(([tgl,h])=>`<tr><td>${labelTanggal(tgl)}</td><td>${h.transaksi}</td><td><b>${rp(h.total)}</b></td></tr>`).join("")}
+      ${hariUrut.map(([tgl,h]) => `<tr><td>${labelTanggal(tgl)}</td><td>${h.transaksi}</td><td><b>${rp(h.total)}</b></td></tr>`).join("")}
     </table>` : `<div class="kosong">Tidak ada penjualan di periode ini</div>`;
   const rincianUrut = [...lunas].sort((a,b) =>
     tanggalDari(a) < tanggalDari(b) ? -1 :
     tanggalDari(a) > tanggalDari(b) ? 1 :
     String(a.nota) < String(b.nota) ? -1 : 1);
-  document.getElementById("rincian").innerHTML = rincianUrut.length ? `
+  el("rincian").innerHTML = rincianUrut.length ? `
     <table>
       <tr><th>Tanggal</th><th>Nomor Nota</th><th>Uraian Pesanan</th><th>Jumlah</th></tr>
-      ${rincianUrut.map(p=>{
+      ${rincianUrut.map(p => {
         const d = diskonDari(p);
         return `<tr>
         <td style="white-space:nowrap">${labelTanggal(tanggalDari(p))}</td>
@@ -476,10 +471,10 @@ function render(){
   const keluarUrut = [...keluar]
     .filter(p => p.kategori !== "Pinjaman" && p.kategori !== "Pembayaran Piutang")
     .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
-  document.getElementById("rincianPengeluaran").innerHTML = keluarUrut.length ? `
+  el("rincianPengeluaran").innerHTML = keluarUrut.length ? `
     <table>
       <tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jumlah</th><th class="no-print"></th></tr>
-      ${keluarUrut.map(p=>`<tr>
+      ${keluarUrut.map(p => `<tr>
         <td style="white-space:nowrap">${labelTanggal(p.tanggal)}</td>
         <td style="white-space:nowrap">${p.kategori}</td>
         <td>${p.keterangan}</td>
@@ -498,10 +493,10 @@ function render(){
   const piutangUrut = [...keluar]
     .filter(p => p.kategori === "Pinjaman" || p.kategori === "Pembayaran Piutang")
     .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
-  document.getElementById("rincianPiutang").innerHTML = piutangUrut.length ? `
+  el("rincianPiutang").innerHTML = piutangUrut.length ? `
     <table>
       <tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jumlah</th><th class="no-print"></th></tr>
-      ${piutangUrut.map(p=>`<tr>
+      ${piutangUrut.map(p => `<tr>
         <td style="white-space:nowrap">${labelTanggal(p.tanggal)}</td>
         <td style="white-space:nowrap">${p.kategori}</td>
         <td>${p.keterangan}</td>
