@@ -55,6 +55,17 @@ const hargaMinMax = subs => {
   });
   return { min, max };
 };
+const gerbangAdmin = async bukaPanel => {
+  if(!tiketAdmin()){ kembaliKeAdmin(); return; }
+  try{
+    const hasil = await kirimServer({ action: "cekSesi", tiket: tiketAdmin() });
+    if(!hasil.ok || hasil.jenis !== "admin"){ kembaliKeAdmin(); return; }
+  }catch(e){
+    info("Gagal terhubung, coba muat ulang halaman");
+    return;
+  }
+  bukaPanel();
+};
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
 const tiketKasir = () => ambilTiket("tiketKasir");
