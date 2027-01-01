@@ -526,8 +526,9 @@ function keluarHalaman(){
   const admin = tiketAdmin(), kasir = tiketKasir();
   sessionStorage.removeItem("tiketAdmin");
   sessionStorage.removeItem("tiketKasir");
-  if(admin) kirimServer({ action: "keluar", tiket: admin }).catch(() => {});
-  if(kasir) kirimServer({ action: "keluar", tiket: kasir }).catch(() => {});
+  [admin, kasir].forEach(tiket => {
+    if(tiket) kirimServer({ action: "keluar", tiket }).catch(() => {});
+  });
   location.replace(admin ? "admin" : "kasir");
 }
 function pasangTombolKeluar(){
