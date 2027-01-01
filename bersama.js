@@ -572,10 +572,8 @@ function pasangPenandaDev(){
   document.body.appendChild(penanda);
 }
 function pasangLogoKredit(){
-  pasangLogo();
-  pasangKredit();
-  pasangTombolKeluar();
-  pasangPenandaDev();
+  [pasangLogo, pasangKredit, pasangTombolKeluar, pasangPenandaDev]
+    .forEach(pasang => pasang());
 }
 if(document.readyState === "loading")
   document.addEventListener("DOMContentLoaded", pasangLogoKredit);
