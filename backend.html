@@ -159,7 +159,7 @@ const muat = async () => {
 };
 const varianMenu = m => semuaVarian
   .map((v, i) => ({v, i}))
-  .filter(x => x.v.kategori === m.kategori && x.v.menu === m.nama);
+  .filter(x => cocokVarian(x.v, m));
 
 const render = () => {
   const wadah = el("daftar");
@@ -290,14 +290,14 @@ function toggleEditMenu(i){
 const kirim = async (data, jenis, saatBerhasil) => {
   let hasil;
   try{
-    hasil = await kirimServer({ ...data, tiket:tiketAdmin() });
+    hasil = await kirimBertiket(data, tiketAdmin(), kembaliKeAdmin);
   }catch(e){
     await popupGagal("Gagal terhubung, coba lagi",
       jenis === "hapus" ? "Gagal Menghapus" : undefined);
     return false;
   }
-  if(!hasil.ok && hasil.pesan === "Tidak berhak"){ kembaliKeAdmin(); return false; }
   if(!hasil.ok){
+    if(hasil.pesan === "Tidak berhak") return false;
     await popupGagal(hasil.pesan || "Gagal, coba lagi",
       jenis === "hapus" ? "Gagal Menghapus" : undefined);
     muat();
