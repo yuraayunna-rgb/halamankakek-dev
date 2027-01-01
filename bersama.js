@@ -58,7 +58,7 @@ const tampilSamaran = input => {
   const data = samaranPin.get(input);
   if(data) input.value = "•".repeat(data.nilai.length);
 };
-function pasangSamaran(input){
+const pasangSamaran = input => {
   if(!input || samaranPin.has(input)) return;
   const data = { nilai: "" };
   samaranPin.set(input, data);
