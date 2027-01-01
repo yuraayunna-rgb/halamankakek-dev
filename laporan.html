@@ -111,17 +111,7 @@ const bukaPanel = () => {
   if(!timerMuat) timerMuat = setInterval(muat, 3000);
 };
 // Hanya tiket Admin yang boleh membuka halaman ini
-(async () => {
-  if(!tiketAdmin()){ kembaliKeAdmin(); return; }
-  try{
-    const hasil = await kirim({ action:"cekSesi" });
-    if(!hasil.ok || hasil.jenis !== "admin"){ kembaliKeAdmin(); return; }
-  }catch(e){
-    info("Gagal terhubung, coba muat ulang halaman");
-    return;
-  }
-  bukaPanel();
-})();
+gerbangAdmin(bukaPanel);
 // Tetap function: dipanggil dari onclick di HTML
 function toggleCatatPengeluaran(){
   const menu = el("menuCatatPengeluaran");
