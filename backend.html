@@ -10,7 +10,7 @@
 <body class="halaman-backend">
 
 <div class="wrap" id="panel" style="display:none">
-  <a class="btn-admin" id="btnAdmin" href="admin.html?dari=backend"><span class="ikon-tombol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Admin</a>
+  <a class="btn-admin" id="btnAdmin" href="admin.html?dari=backend"><span class="ikon-tombol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Admin</a>
   <h1>Backend Menu</h1>
   <p class="sub">Tambah menu, hapus menu, atur tersedia atau habis, dan kelola sub pilihan dari sini.</p>
 
@@ -145,17 +145,10 @@ function simpanEditKategori(){
 // Harga ringkas sama seperti index: min dan max dijumlahkan per grup,
 // sub yang habis tidak dihitung karena tidak tampil ke pelanggan
 const teksHarga = (m, subs) => {
-  const aktif = subs.map(x => x.v).filter(v => isAktifMenu(v));
-  if(!aktif.length) return rp(m.harga);
-  const grups = [...new Set(aktif.map(v => v.grup))];
-  let min = 0, max = 0;
-  grups.forEach(g => {
-    const harga = aktif.filter(v => v.grup === g).map(v => Number(v.harga) || 0);
-    min += Math.min(...harga);
-    max += Math.max(...harga);
-  });
-  if(!max) return rp(m.harga);
-  return min === max ? rp(min) : rp(min) + " - " + rp(max);
+  const hasil = hargaMinMax(subs.map(x => x.v).filter(v => isAktifMenu(v)));
+  if(!hasil || !hasil.max) return rp(m.harga);
+  return hasil.min === hasil.max ? rp(hasil.min)
+    : rp(hasil.min) + " - " + rp(hasil.max);
 };
 const muat = async () => {
   const res = await fetch(API + "?admin=1&tiket=" + encodeURIComponent(tiketAdmin()));
