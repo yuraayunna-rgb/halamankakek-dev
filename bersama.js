@@ -69,6 +69,19 @@ const gerbangAdmin = async bukaPanel => {
 const dariAdmin = () =>
   new URLSearchParams(location.search).get("dari") === "admin";
 const tanpaPopupAdmin = () => dariAdmin() || !!tiketAdmin();
+// Kelompok 6: kirim bertiket
+const kirimBertiket = async (data, tiket, saatTidakBerhak) => {
+  const hasil = await kirimServer({ ...data, tiket });
+  if(!hasil.ok && hasil.pesan === "Tidak berhak") saatTidakBerhak();
+  return hasil;
+};
+// Kelompok 7: format tanggal
+const formatTanggal = (tgl, gaya) =>
+  new Date(tgl + "T00:00:00").toLocaleDateString("id-ID",
+    gaya || {day:"numeric", month:"long", year:"numeric"});
+const labelTanggal = tgl => formatTanggal(tgl);
+// Kelompok 8: filter varian menu
+const cocokVarian = (v, m) => v.kategori === m.kategori && v.menu === m.nama;
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
 const tiketKasir = () => ambilTiket("tiketKasir");
@@ -471,8 +484,7 @@ const badgeBestSeller = (menuBestSeller, m, kelas) => {
 // Nama diberi akhiran Etalase supaya tidak bentrok dengan
 // variabel Backend dan Kasir yang namanya mirip.
 const dataEtalase = { menu: [], kategori: [], varian: [], bestSeller: [], katAktif: null };
-const varianEtalase = m => dataEtalase.varian.filter(
-  v => v.kategori === m.kategori && v.menu === m.nama);
+const varianEtalase = m => dataEtalase.varian.filter(v => cocokVarian(v, m));
 const hargaRingkasEtalase = m => {
   const hasil = hargaMinMax(varianEtalase(m));
   if(!hasil) return rp(m.harga);
