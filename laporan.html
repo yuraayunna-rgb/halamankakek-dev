@@ -94,9 +94,7 @@ let idEditPengeluaran = null;
 let timerMuat = null;
 
 // Popup sentuh dari bersama.js
-siapkanSentuh({
-  tanpaPopup: new URLSearchParams(location.search).get("dari") === "admin" || !!tiketAdmin()
-});
+siapkanSentuh({ tanpaPopup: tanpaPopupAdmin() });
 
 const kirim = async data => {
   const hasil = await kirimServer({ ...data, tiket: tiketAdmin() });
