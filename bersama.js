@@ -19,8 +19,9 @@ function tglStr(d){
   return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 }
 
-const tiketAdmin = () => sessionStorage.getItem("tiketAdmin") || "";
-const tiketKasir = () => sessionStorage.getItem("tiketKasir") || "";
+const ambilTiket = nama => sessionStorage.getItem(nama) || "";
+const tiketAdmin = () => ambilTiket("tiketAdmin");
+const tiketKasir = () => ambilTiket("tiketKasir");
 const tiketAktif = () => tiketKasir() || tiketAdmin();
 function kembaliKeAdmin(){
   sessionStorage.removeItem("tiketAdmin");
