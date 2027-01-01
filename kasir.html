@@ -102,11 +102,7 @@
 <script src="bersama.js"></script>
 <script>
 const tampil=(id,ya)=>el(id).style.display=ya?"flex":"none";
-const kirim=async data=>{
-const hasil=await kirimServer({...data,tiket:tiketAktif()});
-if(!hasil.ok&&hasil.pesan==="Tidak berhak")sesiBerakhir();
-return hasil;
-};
+const kirim=data=>kirimBertiket(data,tiketAktif(),sesiBerakhir);
 const sesiBerakhir=()=>{
 sessionStorage.removeItem("tiketKasir");
 if(!tiketAdmin()){
@@ -213,7 +209,7 @@ muat();setInterval(muat,3000);
 muatMenu();
 setInterval(()=>{if(el("modalManual").style.display!=="flex")muatMenu()},30000);
 };
-const varianDari=m=>semuaVarian.filter(v=>v.kategori===m.kategori&&v.menu===m.nama&&isAktifMenu(v));
+const varianDari=m=>semuaVarian.filter(v=>cocokVarian(v,m)&&isAktifMenu(v));
 const kombinasiManual=i=>{
 const m=semuaMenuManual[i],vars=varianDari(m);
 if(!vars.length)return{nama:m.nama,harga:Number(m.harga||0)};
@@ -524,7 +520,7 @@ el("pilihTanggal").value=tanggalFilter;renderDaftar();muat();
 const tanggalHariIni=()=>tglStr(new Date());
 const tanggalTampil=p=>{
 const tgl=tanggalDari(p);
-return tgl?new Date(tgl+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
+return tgl?formatTanggal(tgl,{day:"numeric",month:"short",year:"numeric"}):"";
 };
 const jamDari=p=>{
 const d=new Date(p.waktu);
@@ -603,8 +599,7 @@ const lunas=dataTerakhir.filter(p=>p.status==="Selesai"&&p.bayar==="Sudah Bayar"
 const qris=lunas.filter(isQris),tunai=lunas.filter(p=>!isQris(p));
 const jumlah=arr=>arr.reduce((t,p)=>t+Number(p.total||0),0);
 const totalDiskon=lunas.reduce((t,p)=>t+(diskonDari(p)?.potongan||0),0);
-const labelTgl=tgl===tanggalHariIni()?"Hari Ini"
-:new Date(tgl+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+const labelTgl=tgl===tanggalHariIni()?"Hari Ini":formatTanggal(tgl);
 kotak.style.display="grid";
 kotak.innerHTML=`
 <div class="kotak utama"><small>TOTAL PENJUALAN · ${labelTgl.toUpperCase()}</small><b>${rp(jumlah(lunas))}</b></div>
@@ -666,7 +661,7 @@ const menu=semuaMenuManual
 .filter(m=>namaLengkap.startsWith(m.nama+" "))
 .sort((a,b)=>b.nama.length-a.nama.length)[0];
 if(menu){
-const vars=semuaVarian.filter(v=>v.kategori===menu.kategori&&v.menu===menu.nama);
+const vars=semuaVarian.filter(v=>cocokVarian(v,menu));
 const grups=[...new Set(vars.map(v=>v.grup))];
 let sisa=namaLengkap.slice(menu.nama.length+1),total=0,ketemu=0;
 grups.forEach(g=>{
@@ -694,8 +689,8 @@ return{nama,qty,harga,sub:harga*qty};
 });
 const{catatanPerItem,catatanSisa}=pisahCatatan(p);
 const catatanSisaTeks=catatanSisa.join(" | ");
-const tglNota=new Date((tanggalDari(p)||tanggalHariIni())+"T00:00:00")
-.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"});
+const tglNota=formatTanggal(tanggalDari(p)||tanggalHariIni(),
+{day:"2-digit",month:"long",year:"numeric"});
 const nominal=Number(nominalBayar[p.nota]||0),diskon=diskonDari(p);
 const adaQris=isQris(p)&&p.bayar==="Belum Bayar";
 const adaRincianTunai=!isQris(p)&&nominal>0;
