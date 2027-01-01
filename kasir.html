@@ -128,14 +128,14 @@ const r=(p.rincian||[]).find(x=>x.nama===nama);
 return r?Number(r.harga)||0:hargaItem(nama);
 };
 
-if(new URLSearchParams(location.search).get("dari")==="admin"||
+if(dariAdmin()||
    /admin(\.html)?([?#]|$)/.test(document.referrer)||tiketAdmin())
   el("btnAdmin").style.display="inline-flex";
 // Popup sentuh dari bersama.js, suara dan reload tetap khas Kasir
 window.saatSentuh=()=>{pancingSuara();aturReloadBesar()};
 siapkanSentuh({
 teks:"Sentuh layar untuk layar penuh, layar tetap menyala, dan suara pesanan",
-tanpaPopup:new URLSearchParams(location.search).get("dari")==="admin"||!!tiketAktif()
+tanpaPopup:dariAdmin()||!!tiketAktif()
 });
 // Penyamaran PIN dari bersama.js, tampil titik-titik di semua browser
 pasangSamaran(el("pin"));
