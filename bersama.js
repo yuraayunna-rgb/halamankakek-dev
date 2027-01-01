@@ -236,6 +236,27 @@ const mintaPinAdmin = async (judul, pesanSalah) => {
   return true;
 };
 
+// Kelompok 9: login PIN Admin dan Kasir, kolom pin dan tombol btnMasuk
+const loginPin = async ({jenis, namaTiket, wajibIsi, saatBerhasil}) => {
+  const pin = nilaiSamaran(el("pin")).trim();
+  if(wajibIsi && !pin){ info("Masukkan PIN dulu"); return; }
+  const btn = el("btnMasuk");
+  btn.disabled = true; btn.textContent = "Memeriksa...";
+  let hasil = null;
+  try{
+    hasil = await kirimServer({ action: "login", jenis, pin });
+  }catch(e){ info("Gagal terhubung, coba lagi"); }
+  btn.disabled = false; btn.textContent = "Masuk";
+  if(!hasil) return;
+  if(!hasil.ok){ info(hasil.pesan || "PIN salah"); return; }
+  sessionStorage.setItem(namaTiket, hasil.tiket);
+  kosongkanSamaran(el("pin"));
+  saatBerhasil(hasil);
+};
+const enterPin = fn => el("pin").addEventListener("keydown", e => {
+  if(e.key === "Enter") fn();
+});
+
 // ===== Modal tanya dan info =====
 const tanya = (teks, opsi) => {
   opsi = opsi || {};
