@@ -413,17 +413,7 @@ function simpanHargaVarian(vi){
 }
 
 // Hanya tiket Admin yang boleh membuka halaman ini
-(async () => {
-  if(!tiketAdmin()){ kembaliKeAdmin(); return; }
-  try{
-    const hasil = await kirimServer({ action:"cekSesi", tiket:tiketAdmin() });
-    if(!hasil.ok || hasil.jenis !== "admin"){ kembaliKeAdmin(); return; }
-  }catch(e){
-    info("Gagal terhubung, coba muat ulang halaman");
-    return;
-  }
-  bukaPanel();
-})();
+gerbangAdmin(bukaPanel);
 </script>
 </body>
 </html>
