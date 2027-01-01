@@ -245,11 +245,6 @@ async function simpanPengeluaran(){
   muat();
   await popupTersimpan(sedangEdit ? "Perubahan berhasil disimpan." : "Catatan berhasil disimpan.");
 }
-const tanggalDari = p => {
-  if(p.tanggal) return p.tanggal;
-  const d = new Date(p.waktu);
-  return isNaN(d) ? "" : tglStr(d);
-};
 const labelTanggal = tgl =>
   new Date(tgl + "T00:00:00").toLocaleDateString("id-ID",
     {day:"numeric", month:"long", year:"numeric"});
@@ -429,9 +424,7 @@ function render(){
   const menu = {};
   lunas.forEach(p => {
     p.pesanan.split(", ").forEach(s => {
-      const m = s.match(/^(.*) x(\d+)$/);
-      const nama = m ? m[1] : s;
-      const qty = m ? Number(m[2]) : 1;
+      const {nama, qty} = pisahItem(s);
       menu[nama] = (menu[nama] || 0) + qty;
     });
   });
