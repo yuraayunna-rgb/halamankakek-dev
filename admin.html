@@ -104,25 +104,11 @@ siapkanSentuh({ tanpaPopup: true });
 // Ada tiket: jangan tampilkan form PIN sambil menunggu pemeriksaan sesi
 if (!tiketAdmin()) el("login").style.display = "block";
 
-// Tetap function: dipanggil dari onclick di HTML
-async function masuk() {
-  const pin = nilaiSamaran(el("pin")).trim();
-  if (!pin) { info("Masukkan PIN dulu"); return; }
-  const btn = el("btnMasuk");
-  btn.disabled = true; btn.textContent = "Memeriksa...";
-  let hasil = null;
-  try {
-    hasil = await kirimServer({ action: "login", jenis: "admin", pin });
-  } catch (e) {
-    info("Gagal terhubung, coba lagi");
-  }
-  btn.disabled = false; btn.textContent = "Masuk";
-  if (!hasil) return;
-  if (!hasil.ok) { info(hasil.pesan || "PIN salah"); return; }
-  sessionStorage.setItem("tiketAdmin", hasil.tiket);
-  kosongkanSamaran(el("pin"));
-  tampilPanel(hasil.kedaluwarsa);
-}
+// Login PIN dari bersama.js, dipanggil dari onclick di HTML
+const masuk = () => loginPin({
+  jenis: "admin", namaTiket: "tiketAdmin", wajibIsi: true,
+  saatBerhasil: hasil => tampilPanel(hasil.kedaluwarsa)
+});
 function keluar() {
   const tiket = tiketAdmin();
   sessionStorage.removeItem("tiketAdmin");
@@ -134,9 +120,7 @@ function keluar() {
   history.replaceState(null, "", "admin");
   if (tiket) kirimServer({ action: "keluar", tiket }).catch(() => {});
 }
-el("pin").addEventListener("keydown", e => {
-  if (e.key === "Enter") masuk();
-});
+enterPin(masuk);
 // Balik dari halaman lain: panel hanya tampil kalau tiket masih sah
 (async () => {
   const tiket = tiketAdmin();
