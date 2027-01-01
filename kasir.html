@@ -241,17 +241,8 @@ function bukaTambahPesanan(nota){
 const p=cariNota(nota);
 if(!p)return;
 resetManual();
-const diskon=diskonDari(p),catatanPerItem={},catatanSisa=[];
-const namaItemPesanan=p.pesanan.split(", ").map(s=>pisahItem(s).nama);
-String(p.catatan||"").split(" | ").forEach(bagian=>{
-const teks=bagian.trim();
-if(!teks||/^Diskon\s+\d+%:/.test(teks))return;
-const titik=teks.indexOf(": ");
-const namaCatatan=titik>0?teks.slice(0,titik).trim():"";
-const isiCatatan=titik>0?teks.slice(titik+2).trim():"";
-if(namaCatatan&&isiCatatan&&namaItemPesanan.includes(namaCatatan))catatanPerItem[namaCatatan]=isiCatatan;
-else catatanSisa.push(teks);
-});
+const diskon=diskonDari(p);
+const{catatanPerItem,catatanSisa}=pisahCatatan(p);
 const awal={};
 p.pesanan.split(", ").forEach(s=>{
 const{nama,qty}=pisahItem(s);
@@ -635,17 +626,8 @@ el("tabSelesai").textContent="✅ Pesanan Selesai ("+
 dataTerakhir.filter(p=>p.status!=="Baru"&&tanggalDari(p)===tgl).length+")";
 el("daftar").innerHTML=tampilData.map(p=>{
 const sudah=p.bayar==="Sudah Bayar",menunggu=p.bayar==="Menunggu Verifikasi";
-const diskon=diskonDari(p),catatanPerItem={},catatanSisa=[];
-const namaItemPesanan=p.pesanan.split(", ").map(s=>pisahItem(s).nama);
-String(p.catatan||"").split(" | ").forEach(bagian=>{
-const teks=bagian.trim();
-if(!teks||/^Diskon\s+\d+%:/.test(teks))return;
-const titik=teks.indexOf(": ");
-const namaCatatan=titik>0?teks.slice(0,titik).trim():"";
-const isiCatatan=titik>0?teks.slice(titik+2).trim():"";
-if(namaCatatan&&isiCatatan&&namaItemPesanan.includes(namaCatatan))catatanPerItem[namaCatatan]=isiCatatan;
-else catatanSisa.push(teks);
-});
+const diskon=diskonDari(p);
+const{catatanPerItem,catatanSisa}=pisahCatatan(p);
 const isiRincian=p.pesanan.split(", ").map(s=>{
 const{nama,qty}=pisahItem(s),harga=hargaBeku(p,nama);
 return `<div class="barisItem"><span>${nama} x${qty}</span><span class="rincian">@${rp(harga)} — ${rp(harga*qty)}</span></div>`+
@@ -713,17 +695,7 @@ const items=p.pesanan.split(", ").map(s=>{
 const{nama,qty}=pisahItem(s),harga=hargaBeku(p,nama);
 return{nama,qty,harga,sub:harga*qty};
 });
-const catatanPerItem={},catatanSisa=[];
-const namaItemPesanan=items.map(it=>it.nama);
-String(p.catatan||"").split(" | ").forEach(bagian=>{
-const teks=bagian.trim();
-if(!teks||/^Diskon\s+\d+%:/.test(teks))return;
-const titik=teks.indexOf(": ");
-const namaCatatan=titik>0?teks.slice(0,titik).trim():"";
-const isiCatatan=titik>0?teks.slice(titik+2).trim():"";
-if(namaCatatan&&isiCatatan&&namaItemPesanan.includes(namaCatatan))catatanPerItem[namaCatatan]=isiCatatan;
-else catatanSisa.push(teks);
-});
+const{catatanPerItem,catatanSisa}=pisahCatatan(p);
 const catatanSisaTeks=catatanSisa.join(" | ");
 const tglNota=new Date((tanggalDari(p)||tanggalHariIni())+"T00:00:00")
 .toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"});
