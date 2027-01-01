@@ -334,13 +334,10 @@ el("daftarMenuManual").innerHTML=semuaMenuManual.map((m,i)=>({m,i}))
 const vars=varianDari(m),k=kombinasiManual(i);
 const qty=k&&keranjang[k.nama]?keranjang[k.nama].qty:0;
 const grups=[...new Set(vars.map(v=>v.grup))];
-let min=0,max=0;
-grups.forEach(g=>{
-const harga=vars.filter(v=>v.grup===g).map(v=>Number(v.harga)||0);
-min+=Math.min(...harga);max+=Math.max(...harga);
-});
-const teksHarga=k?rp(k.harga):!max?rp(m.harga)
-:min===max?rp(min):rp(min)+" - "+rp(max);
+const hasilHarga=hargaMinMax(vars);
+const teksHarga=k?rp(k.harga):!hasilHarga||!hasilHarga.max?rp(m.harga)
+:hasilHarga.min===hasilHarga.max?rp(hasilHarga.min)
+:rp(hasilHarga.min)+" - "+rp(hasilHarga.max);
 return `<div class="menuManual"><div class="kepala">
 <div class="ikon">${m.ikon||"🍽️"}</div>
 <div class="info"><b>${m.nama}</b><br><small>${m.kategori} · ${teksHarga}</small></div>
