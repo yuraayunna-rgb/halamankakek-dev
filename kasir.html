@@ -367,23 +367,11 @@ rincian.innerHTML=nilaiDiskon()>0?`
 };
 // Popup QRIS menampilkan poster dari bersama.js, QR dibuat ulang
 // dari total nota yang dibuka; gagal buat poster balik ke QR polos
-const tampilkanQris=async (nota,total)=>{
+const tampilkanQris=(nota,total)=>{
 notaQrisManual=nota;
-el("qrManual").innerHTML="Memuat QRIS...";
 tampil("modalQrisManual",true);
-try{
-const c=await buatKanvasQris(cariNota(nota));
-el("qrManual").innerHTML="";
-const img=document.createElement("img");
-img.src=c.toDataURL("image/jpeg",0.92);
-img.style.cssText="width:min(80vw,340px);height:auto;display:block;margin:0 auto";
-el("qrManual").appendChild(img);
-}catch(e){
-el("qrManual").innerHTML="";
-new QRCode(el("qrManual"),{text:qrisDinamis(total),width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
-el("qrManual").removeAttribute("title");
-el("qrManual").querySelectorAll("[title]").forEach(e2=>e2.removeAttribute("title"));
-}
+isiPosterQris("qrManual",cariNota(nota),
+"width:min(80vw,340px);height:auto;display:block;margin:0 auto",240);
 };
 const popupPesanan=(judul,nota,total)=>tanya("Nota "+nota+" · "+rp(total),
 {ikon:"✅",judul,oke:"OK",satuTombol:true});
