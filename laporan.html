@@ -20,8 +20,8 @@
   </div>
 
   <div class="filter no-print">
-    <div><label>Dari tanggal</label><input type="date" id="dari" onchange="render()"></div>
-    <div><label>Sampai tanggal</label><input type="date" id="sampai" onchange="render()"></div>
+    <div><label>Dari tanggal</label><input type="date" id="dari" onchange="gantiRentang()"></div>
+    <div><label>Sampai tanggal</label><input type="date" id="sampai" onchange="gantiRentang()"></div>
   </div>
   <div class="cepat no-print">
     <button id="cepatHari" onclick="cepat('hari')">Hari Ini</button>
@@ -89,6 +89,7 @@
 <script>
 let dataTerakhir = [];
 let pengeluaranTerakhir = [];
+let piutangServer = null;
 let idEditPengeluaran = null;
 let timerMuat = null;
 
@@ -151,14 +152,23 @@ function cepat(jenis){
   el("cepatMinggu").classList.toggle("aktif", jenis === "minggu");
   el("cepatBulan").classList.toggle("aktif", jenis === "bulan");
   el("cepatSemua").classList.toggle("aktif", jenis === "semua");
-  render();
+  render(); muat();
 }
+// Tetap function: dipanggil dari onchange di HTML
+function gantiRentang(){
+  render();
+  muat();
+}
+// Optimasi: hanya menarik rentang tanggal yang dipilih,
+// sisa piutang tetap total semua masa dari server
 const muat = async () => {
   try{
     const tiket = encodeURIComponent(tiketAdmin());
+    const dari = el("dari").value, sampai = el("sampai").value;
+    const rentang = (dari ? "&dari=" + dari : "") + (sampai ? "&sampai=" + sampai : "");
     const [resPesanan, resPengeluaran] = await Promise.all([
-      fetch(API + "?action=pesanan&tiket=" + tiket),
-      fetch(API + "?action=pengeluaran&tiket=" + tiket)
+      fetch(API + "?action=pesanan&tiket=" + tiket + rentang),
+      fetch(API + "?action=pengeluaran&tiket=" + tiket + rentang)
     ]);
     const data = await resPesanan.json();
     const dataKeluar = await resPengeluaran.json();
@@ -168,7 +178,8 @@ const muat = async () => {
     }
     dataTerakhir = data.pesanan;
     pengeluaranTerakhir = dataKeluar.pengeluaran || [];
-    el("info").textContent = dataTerakhir.length + " pesanan tercatat";
+    piutangServer = typeof dataKeluar.piutang === "number" ? dataKeluar.piutang : null;
+    el("info").textContent = dataTerakhir.length + " pesanan di periode ini";
     render();
   }catch(e){}
 };
@@ -397,7 +408,9 @@ function render(){
   const totalBayarPiutang = pengeluaranTerakhir
     .filter(p => p.kategori === "Pembayaran Piutang")
     .reduce((t,p) => t + Number(p.jumlah || 0), 0);
-  const piutang = Math.max(0, totalPinjaman - totalBayarPiutang);
+  const piutang = piutangServer !== null
+    ? piutangServer
+    : Math.max(0, totalPinjaman - totalBayarPiutang);
   const qris = lunas.filter(isQris);
   const tunai = lunas.filter(p => !isQris(p));
   const jumlah = arr => arr.reduce((t,p) => t + Number(p.total || 0), 0);
