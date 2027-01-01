@@ -10,7 +10,7 @@
 <body class="halaman-backend">
 
 <div class="wrap" id="panel" style="display:none">
-  <a class="btn-admin" id="btnAdmin" href="admin.html?dari=backend"><span class="ikon-tombol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Admin</a>
+  <a class="btn-admin" id="btnAdmin" href="admin.html?dari=backend"><span class="ikon-tombol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Admin</a>
   <h1>Backend Menu</h1>
   <p class="sub">Tambah menu, hapus menu, atur tersedia atau habis, dan kelola sub pilihan dari sini.</p>
 
@@ -61,81 +61,70 @@ siapkanSentuh({
   tanpaPopup: new URLSearchParams(location.search).get("dari") === "admin" || !!tiketAdmin()
 });
 
-function bukaPanel(){
-  document.getElementById("btnAdmin").style.display = "inline-flex";
-  document.getElementById("panel").style.display="block";
-  document.getElementById("katIkonPilih").innerHTML = htmlPilihIkon("katIkon", "🍽️");
-  document.getElementById("menuIkonPilih").innerHTML = htmlPilihIkon("menuIkon", "🍽️");
-  document.getElementById("menuBadgeIkonPilih").innerHTML = htmlPilihIkonBadge("menuBadge");
+const bukaPanel = () => {
+  el("btnAdmin").style.display = "inline-flex";
+  el("panel").style.display = "block";
+  el("katIkonPilih").innerHTML = htmlPilihIkon("katIkon", "🍽️");
+  el("menuIkonPilih").innerHTML = htmlPilihIkon("menuIkon", "🍽️");
+  el("menuBadgeIkonPilih").innerHTML = htmlPilihIkonBadge("menuBadge");
   muat();
-}
-// Hanya tiket Admin yang boleh membuka halaman ini
-(async function(){
-  if(!tiketAdmin()){ kembaliKeAdmin(); return; }
-  try{
-    const hasil = await kirimServer({ action:"cekSesi", tiket:tiketAdmin() });
-    if(!hasil.ok || hasil.jenis !== "admin"){ kembaliKeAdmin(); return; }
-  }catch(e){
-    info("Gagal terhubung, coba muat ulang halaman");
-    return;
-  }
-  bukaPanel();
-})();
+};
 
-function toggleForm(idForm,idPanah){
-  const form = document.getElementById(idForm);
+// Tetap function: dipanggil dari onclick di HTML
+function toggleForm(idForm, idPanah){
+  const form = el(idForm);
   const terbuka = form.style.display === "block";
   form.style.display = terbuka ? "none" : "block";
-  document.getElementById(idPanah).textContent = terbuka ? "▾" : "▴";
+  el(idPanah).textContent = terbuka ? "▾" : "▴";
 }
-function tutupSemuaForm(){
-  document.getElementById("formKategori").style.display = "none";
-  document.getElementById("panahKategori").textContent = "▾";
-  document.getElementById("formMenu").style.display = "none";
-  document.getElementById("panahMenu").textContent = "▾";
-}
-function isAktif(x){
-  return x.aktif === true || x.aktif === "TRUE" || x.aktif === "true" || x.aktif === undefined;
-}
+const tutupSemuaForm = () => {
+  el("formKategori").style.display = "none";
+  el("panahKategori").textContent = "▾";
+  el("formMenu").style.display = "none";
+  el("panahMenu").textContent = "▾";
+};
+const isAktif = x =>
+  x.aktif === true || x.aktif === "TRUE" || x.aktif === "true" || x.aktif === undefined;
+
 const DAFTAR_IKON = ["🍽️","☕","🍵","🧋","🥤","🧃","🍹","🥛","🍔","🍟","🍕","🌭","🥪","🌮","🍜","🍝","🍚","🍛","🍗","🍖","🥩","🍳","🥞","🧇","🍰","🍩","🍪","🍦","🍧","🍮","🍫","🍿","🥜","🍎","🍌","🍓","🍋","🥑","🌶️","🧀","🥚","🍞","🥐","⭐","🔥","✨","❤️","👑","🎉","🌿","🏠"];
-function htmlPilihIkon(id, nilai){
+const htmlPilihIkon = (id, nilai) => {
   const daftar = DAFTAR_IKON.includes(nilai) ? DAFTAR_IKON : [nilai, ...DAFTAR_IKON];
   return `<input type="hidden" id="${id}" value="${nilai}">
   <div class="pilih-ikon">${daftar.map(ikon =>
     `<button type="button" class="ikon-pilih ${ikon === nilai ? "terpilih" : ""}"
       onclick="pilihIkon('${id}','${ikon}',this)">${ikon}</button>`).join("")}</div>`;
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 function pilihIkon(id, ikon, btn){
-  document.getElementById(id).value = ikon;
+  el(id).value = ikon;
   btn.parentElement.querySelectorAll(".ikon-pilih")
     .forEach(b => b.classList.toggle("terpilih", b === btn));
 }
 const DAFTAR_IKON_BADGE = ["🔥","⭐","✨","❤️","👑","🎉","🌿","🏠","🍽️","☕","🧋","🍔"];
-function htmlPilihIkonBadge(idInput){
-  return `<div class="pilih-ikon" data-badge-untuk="${idInput}">${DAFTAR_IKON_BADGE.map(ikon =>
+const htmlPilihIkonBadge = idInput =>
+  `<div class="pilih-ikon" data-badge-untuk="${idInput}">${DAFTAR_IKON_BADGE.map(ikon =>
     `<button type="button" class="ikon-pilih" data-ikon="${ikon}"
       onclick="pilihIkonBadge('${idInput}','${ikon}',this)">${ikon}</button>`).join("")}
     <button type="button" class="ikon-pilih" title="Tanpa ikon"
       onclick="hapusIkonBadge('${idInput}',this)">✕</button></div>`;
-}
-function teksBadgeTanpaIkon(teks){
-  return teks.replace(/^(\p{Extended_Pictographic}️?\s*)+/u, "");
-}
-function tandaiIkonBadge(idInput){
-  const nilai = document.getElementById(idInput).value.trim();
+const teksBadgeTanpaIkon = teks =>
+  teks.replace(/^(\p{Extended_Pictographic}️?\s*)+/u, "");
+const tandaiIkonBadge = idInput => {
+  const nilai = el(idInput).value.trim();
   document.querySelectorAll(`[data-badge-untuk="${idInput}"] .ikon-pilih`)
     .forEach(b => b.classList.toggle("terpilih",
       !!b.dataset.ikon && nilai.startsWith(b.dataset.ikon)));
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 function pilihIkonBadge(idInput, ikon, btn){
-  const input = document.getElementById(idInput);
+  const input = el(idInput);
   const teks = teksBadgeTanpaIkon(input.value.trim());
   input.value = teks ? ikon + " " + teks : ikon;
   tandaiIkonBadge(idInput);
   input.focus();
 }
 function hapusIkonBadge(idInput, btn){
-  const input = document.getElementById(idInput);
+  const input = el(idInput);
   input.value = teksBadgeTanpaIkon(input.value.trim());
   tandaiIkonBadge(idInput);
   input.focus();
@@ -148,49 +137,48 @@ function bukaEditKategori(nama){
   render();
 }
 function simpanEditKategori(){
-  const nama = document.getElementById("editKatNama").value.trim().toUpperCase();
+  const nama = el("editKatNama").value.trim().toUpperCase();
   if(!nama) return popupGagal("Isi nama kategori dulu");
   const namaLama = editKategori;
-  const ikon = document.getElementById("editKatIkon").value || "🍽️";
-  kirim({action:"ubahKategori", namaLama:namaLama, nama:nama, ikon:ikon},
+  const ikon = el("editKatIkon").value || "🍽️";
+  kirim({action:"ubahKategori", namaLama, nama, ikon},
     "simpan", () => { editKategori = null; });
 }
 // Harga ringkas sama seperti index: min dan max dijumlahkan per grup,
 // sub yang habis tidak dihitung karena tidak tampil ke pelanggan
-function teksHarga(m,subs){
-  const aktif = subs.map(x=>x.v).filter(v=>isAktif(v));
+const teksHarga = (m, subs) => {
+  const aktif = subs.map(x => x.v).filter(v => isAktif(v));
   if(!aktif.length) return rp(m.harga);
-  const grups = [...new Set(aktif.map(v=>v.grup))];
+  const grups = [...new Set(aktif.map(v => v.grup))];
   let min = 0, max = 0;
-  grups.forEach(g=>{
-    const harga = aktif.filter(v=>v.grup===g).map(v=>Number(v.harga)||0);
+  grups.forEach(g => {
+    const harga = aktif.filter(v => v.grup === g).map(v => Number(v.harga) || 0);
     min += Math.min(...harga);
     max += Math.max(...harga);
   });
   if(!max) return rp(m.harga);
   return min === max ? rp(min) : rp(min) + " - " + rp(max);
-}
-async function muat(){
+};
+const muat = async () => {
   const res = await fetch(API + "?admin=1&tiket=" + encodeURIComponent(tiketAdmin()));
   const data = await res.json();
   semuaMenu = data.menu; semuaKategori = data.kategori; semuaVarian = data.varian || [];
   menuBestSeller = data.bestSeller || [];
-  document.getElementById("menuKategori").innerHTML =
-    semuaKategori.map(k=>`<option>${k.nama}</option>`).join("");
+  el("menuKategori").innerHTML =
+    semuaKategori.map(k => `<option>${k.nama}</option>`).join("");
   render();
-}
-function varianMenu(m){
-  return semuaVarian
-    .map((v,i)=>({v,i}))
-    .filter(x => x.v.kategori === m.kategori && x.v.menu === m.nama);
-}
-function render(){
-  const el = document.getElementById("daftar");
+};
+const varianMenu = m => semuaVarian
+  .map((v, i) => ({v, i}))
+  .filter(x => x.v.kategori === m.kategori && x.v.menu === m.nama);
+
+const render = () => {
+  const wadah = el("daftar");
   if(!katAktif){
-    el.innerHTML = `<div class="grid">
-      ${semuaKategori.map(k=>{
-        const items = semuaMenu.filter(m=>m.kategori===k.nama);
-        const habis = items.filter(m=>!isAktif(m)).length;
+    wadah.innerHTML = `<div class="grid">
+      ${semuaKategori.map(k => {
+        const items = semuaMenu.filter(m => m.kategori === k.nama);
+        const habis = items.filter(m => !isAktif(m)).length;
         return `<div class="kat" onclick="katAktif='${k.nama}';subTerbuka=null;editSub=null;editMenu=null;formSubTerbuka=null;render()">
           <div class="ikon">${k.ikon}</div>
           <div class="teks"><b>${k.nama}</b>
@@ -212,10 +200,10 @@ function render(){
       </div>`;
     return;
   }
-  const items = semuaMenu.map((m,i)=>({m,i})).filter(x=>x.m.kategori===katAktif);
-  el.innerHTML = `
+  const items = semuaMenu.map((m, i) => ({m, i})).filter(x => x.m.kategori === katAktif);
+  wadah.innerHTML = `
     <button class="kembali" onclick="katAktif=null;subTerbuka=null;editSub=null;editMenu=null;formSubTerbuka=null;render()"><span class="ikon-tombol">←</span>Semua Kategori</button>
-    ${items.map(({m,i})=>{
+    ${items.map(({m, i}) => {
       const aktif = isAktif(m);
       const subs = varianMenu(m);
       const terbuka = subTerbuka === i;
@@ -223,7 +211,7 @@ function render(){
       return `<div class="item ${aktif ? "" : "habis"}">
         <div class="ikon">${m.ikon}</div>
         <div class="info"><b>${m.nama}</b>${badgeBestSeller(menuBestSeller, m, "badge-best")}${aktif ? "" : '<span class="label-habis">HABIS</span>'}<br>
-        <small>${m.kategori} · ${teksHarga(m,subs)}</small></div>
+        <small>${m.kategori} · ${teksHarga(m, subs)}</small></div>
         <div class="aksi">
           <button class="switch ${aktif ? "on" : "off"}" onclick="ubahAktif(${i})" title="${aktif ? "Tersedia" : "Habis"}"></button>
           <button class="btn-sub" onclick="toggleSub(${i})">Sub (${subs.length}) ${terbuka ? "▴" : "▾"}</button>
@@ -231,13 +219,12 @@ function render(){
           <button class="hapus-kat" onclick="hapusMenu(${i})">🗑️ Hapus</button>
         </div>
       </div>
-      ${editTerbuka ? panelEditMenu(m,i) : ""}
-      ${terbuka ? panelSub(m,i,subs) : ""}`;
+      ${editTerbuka ? panelEditMenu(m, i) : ""}
+      ${terbuka ? panelSub(m, i, subs) : ""}`;
     }).join("") || "Belum ada menu di kategori ini."}`;
   if(editMenu !== null) tandaiIkonBadge("editMenuBadge" + editMenu);
-}
-function panelEditMenu(m,i){
-  return `<div class="panel-sub">
+};
+const panelEditMenu = (m, i) => `<div class="panel-sub">
     <div class="form-sub" style="margin-top:0">
       <label>Nama menu</label>
       <input id="editMenuNama${i}" value="${m.nama}">
@@ -247,7 +234,7 @@ function panelEditMenu(m,i){
       ${htmlPilihIkon("editMenuIkon" + i, m.ikon)}
       <label>Kategori</label>
       <select id="editMenuKategori${i}">
-        ${semuaKategori.map(k=>`<option ${k.nama===m.kategori ? "selected" : ""}>${k.nama}</option>`).join("")}
+        ${semuaKategori.map(k => `<option ${k.nama === m.kategori ? "selected" : ""}>${k.nama}</option>`).join("")}
       </select>
       <label>Deskripsi</label>
       <input id="editMenuDesc${i}" value="${m.desc || ""}">
@@ -258,10 +245,8 @@ function panelEditMenu(m,i){
       <button class="hapus" onclick="editMenu=null;render()" style="width:100%;margin-top:6px">Batal</button>
     </div>
   </div>`;
-}
-function panelSub(m,i,subs){
-  return `<div class="panel-sub">
-    ${subs.map(({v,i:vi})=>{
+const panelSub = (m, i, subs) => `<div class="panel-sub">
+    ${subs.map(({v, i:vi}) => {
       const aktif = isAktif(v);
       return `<div class="sub-item ${aktif ? "" : "habis"}">
         <div class="info"><span class="grup">${v.grup.toUpperCase()}</span><b>${v.pilihan}</b>
@@ -295,12 +280,13 @@ function panelSub(m,i,subs){
     </div>` : `
     <button class="btn" style="margin-top:10px" onclick="bukaFormSub(${i})">+ Sub</button>`}
   </div>`;
-}
+
+// Tetap function: dipanggil dari onclick di HTML
 function bukaFormSub(i){
   formSubTerbuka = i;
   render();
-  const el = document.getElementById("subPilihan"+i);
-  if(el) el.focus();
+  const input = el("subPilihan" + i);
+  if(input) input.focus();
 }
 function toggleSub(i){
   subTerbuka = subTerbuka === i ? null : i;
@@ -312,7 +298,7 @@ function toggleEditMenu(i){
   editMenu = editMenu === i ? null : i;
   render();
 }
-async function kirim(data, jenis, saatBerhasil){
+const kirim = async (data, jenis, saatBerhasil) => {
   let hasil;
   try{
     hasil = await kirimServer({ ...data, tiket:tiketAdmin() });
@@ -333,63 +319,65 @@ async function kirim(data, jenis, saatBerhasil){
   if(jenis === "simpan") await popupTersimpan();
   else if(jenis === "hapus") await popupTerhapus();
   return true;
-}
+};
+
+// Tetap function: dipanggil dari onclick di HTML
 function tambahKategori(){
-  const nama=document.getElementById("katNama").value.trim().toUpperCase();
-  const ikon=document.getElementById("katIkon").value.trim()||"🍽️";
+  const nama = el("katNama").value.trim().toUpperCase();
+  const ikon = el("katIkon").value.trim() || "🍽️";
   if(!nama) return popupGagal("Isi nama kategori dulu");
-  kirim({action:"tambahKategori",nama,ikon}, "simpan", () => {
-    document.getElementById("katNama").value="";
-    document.getElementById("katIkonPilih").innerHTML = htmlPilihIkon("katIkon", "🍽️");
+  kirim({action:"tambahKategori", nama, ikon}, "simpan", () => {
+    el("katNama").value = "";
+    el("katIkonPilih").innerHTML = htmlPilihIkon("katIkon", "🍽️");
     tutupSemuaForm();
   });
 }
 async function hapusKategori(nama){
-  const items = semuaMenu.filter(m=>m.kategori===nama);
+  const items = semuaMenu.filter(m => m.kategori === nama);
   if(items.length)
-    return popupGagal("Kategori "+nama+" masih berisi "+items.length+" menu. Hapus atau pindahkan menunya dulu.", "Gagal Menghapus");
-  if(await tanya("Hapus kategori "+nama+"?",
+    return popupGagal("Kategori " + nama + " masih berisi " + items.length + " menu. Hapus atau pindahkan menunya dulu.", "Gagal Menghapus");
+  if(await tanya("Hapus kategori " + nama + "?",
     {ikon:"🗑️", judul:"Hapus Kategori", oke:"Hapus", bahaya:true})){
-    kirim({action:"hapusKategori",nama}, "hapus");
+    kirim({action:"hapusKategori", nama}, "hapus");
   }
 }
 function tambahMenu(){
-  const nama=document.getElementById("menuNama").value.trim();
-  const harga=document.getElementById("menuHarga").value || 0;
+  const nama = el("menuNama").value.trim();
+  const harga = el("menuHarga").value || 0;
   if(!nama) return popupGagal("Isi nama menu dulu");
-  kirim({action:"tambahMenu",nama,harga,
-    kategori:document.getElementById("menuKategori").value,
-    ikon:document.getElementById("menuIkon").value.trim()||"🍽️",
-    desc:document.getElementById("menuDesc").value.trim(),
-    badge:document.getElementById("menuBadge").value.trim()}, "simpan", () => {
-    ["menuNama","menuHarga","menuDesc","menuBadge"].forEach(id=>document.getElementById(id).value="");
-    document.getElementById("menuIkonPilih").innerHTML = htmlPilihIkon("menuIkon", "🍽️");
+  kirim({action:"tambahMenu", nama, harga,
+    kategori:el("menuKategori").value,
+    ikon:el("menuIkon").value.trim() || "🍽️",
+    desc:el("menuDesc").value.trim(),
+    badge:el("menuBadge").value.trim()}, "simpan", () => {
+    ["menuNama","menuHarga","menuDesc","menuBadge"].forEach(id => el(id).value = "");
+    el("menuIkonPilih").innerHTML = htmlPilihIkon("menuIkon", "🍽️");
     tandaiIkonBadge("menuBadge");
     tutupSemuaForm();
   });
 }
 function simpanEditMenu(i){
   const m = semuaMenu[i];
-  const nama = document.getElementById("editMenuNama"+i).value.trim();
+  const nama = el("editMenuNama" + i).value.trim();
   if(!nama) return popupGagal("Isi nama menu dulu");
-  kirim({action:"ubahMenu",kategoriLama:m.kategori,namaLama:m.nama,
-    nama:nama,
-    harga:document.getElementById("editMenuHarga"+i).value || 0,
-    kategori:document.getElementById("editMenuKategori"+i).value,
-    ikon:document.getElementById("editMenuIkon"+i).value.trim()||"🍽️",
-    desc:document.getElementById("editMenuDesc"+i).value.trim(),
-    badge:document.getElementById("editMenuBadge"+i).value.trim()},
+  kirim({action:"ubahMenu", kategoriLama:m.kategori, namaLama:m.nama,
+    nama,
+    harga:el("editMenuHarga" + i).value || 0,
+    kategori:el("editMenuKategori" + i).value,
+    ikon:el("editMenuIkon" + i).value.trim() || "🍽️",
+    desc:el("editMenuDesc" + i).value.trim(),
+    badge:el("editMenuBadge" + i).value.trim()},
     "simpan", () => { editMenu = null; });
 }
 function ubahAktif(i){
   const m = semuaMenu[i];
-  kirim({action:"ubahAktif",kategori:m.kategori,nama:m.nama,aktif:!isAktif(m)});
+  kirim({action:"ubahAktif", kategori:m.kategori, nama:m.nama, aktif:!isAktif(m)});
 }
 async function hapusMenu(i){
   const m = semuaMenu[i];
-  if(await tanya("Hapus menu "+m.nama+" dari "+m.kategori+"? Subnya ikut terhapus.",
+  if(await tanya("Hapus menu " + m.nama + " dari " + m.kategori + "? Subnya ikut terhapus.",
     {ikon:"🗑️", judul:"Hapus Menu", oke:"Hapus", bahaya:true})){
-    kirim({action:"hapusMenu",kategori:m.kategori,nama:m.nama}, "hapus", () => {
+    kirim({action:"hapusMenu", kategori:m.kategori, nama:m.nama}, "hapus", () => {
       subTerbuka = null;
       editMenu = null;
       formSubTerbuka = null;
@@ -398,40 +386,53 @@ async function hapusMenu(i){
 }
 function tambahVarian(i){
   const m = semuaMenu[i];
-  const grup = document.getElementById("subGrup"+i).value;
-  const pilihan = document.getElementById("subPilihan"+i).value.trim();
-  const harga = document.getElementById("subHarga"+i).value;
+  const grup = el("subGrup" + i).value;
+  const pilihan = el("subPilihan" + i).value.trim();
+  const harga = el("subHarga" + i).value;
   if(!pilihan) return popupGagal("Isi nama pilihan dulu, contoh Ice");
-  kirim({action:"tambahVarian",kategori:m.kategori,menu:m.nama,grup,pilihan,
+  kirim({action:"tambahVarian", kategori:m.kategori, menu:m.nama, grup, pilihan,
     harga: harga === "" ? 0 : harga},
     "simpan", () => { formSubTerbuka = null; });
 }
 function ubahAktifVarian(vi){
   const v = semuaVarian[vi];
-  kirim({action:"ubahAktifVarian",kategori:v.kategori,menu:v.menu,
-    grup:v.grup,pilihan:v.pilihan,aktif:!isAktif(v)});
+  kirim({action:"ubahAktifVarian", kategori:v.kategori, menu:v.menu,
+    grup:v.grup, pilihan:v.pilihan, aktif:!isAktif(v)});
 }
 async function hapusVarian(vi){
   const v = semuaVarian[vi];
-  if(await tanya("Hapus sub "+v.grup+" "+v.pilihan+" dari "+v.menu+"?",
+  if(await tanya("Hapus sub " + v.grup + " " + v.pilihan + " dari " + v.menu + "?",
     {ikon:"🗑️", judul:"Hapus Sub", oke:"Hapus", bahaya:true})){
-    kirim({action:"hapusVarian",kategori:v.kategori,menu:v.menu,
-      grup:v.grup,pilihan:v.pilihan}, "hapus");
+    kirim({action:"hapusVarian", kategori:v.kategori, menu:v.menu,
+      grup:v.grup, pilihan:v.pilihan}, "hapus");
   }
 }
 function mulaiEdit(vi){
   editSub = vi;
   render();
-  const el = document.getElementById("editHarga"+vi);
-  if(el){ el.focus(); el.select(); }
+  const input = el("editHarga" + vi);
+  if(input){ input.focus(); input.select(); }
 }
 function simpanHargaVarian(vi){
   const v = semuaVarian[vi];
-  const harga = document.getElementById("editHarga"+vi).value;
-  kirim({action:"ubahHargaVarian",kategori:v.kategori,menu:v.menu,
-    grup:v.grup,pilihan:v.pilihan,harga: harga === "" ? 0 : harga},
+  const harga = el("editHarga" + vi).value;
+  kirim({action:"ubahHargaVarian", kategori:v.kategori, menu:v.menu,
+    grup:v.grup, pilihan:v.pilihan, harga: harga === "" ? 0 : harga},
     "simpan", () => { editSub = null; });
 }
+
+// Hanya tiket Admin yang boleh membuka halaman ini
+(async () => {
+  if(!tiketAdmin()){ kembaliKeAdmin(); return; }
+  try{
+    const hasil = await kirimServer({ action:"cekSesi", tiket:tiketAdmin() });
+    if(!hasil.ok || hasil.jenis !== "admin"){ kembaliKeAdmin(); return; }
+  }catch(e){
+    info("Gagal terhubung, coba muat ulang halaman");
+    return;
+  }
+  bukaPanel();
+})();
 </script>
 </body>
 </html>
