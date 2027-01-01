@@ -78,6 +78,21 @@ let jenisPinAktif = null;
 let timerDiam = null;
 let timerKedaluwarsa = null;
 
+// Login tiket Admin
+const aturTimerDiam = () => {
+  if (el("panel").style.display !== "block") return;
+  clearTimeout(timerDiam);
+  timerDiam = setTimeout(keluar, 10 * 60 * 1000);
+};
+const tampilPanel = kedaluwarsa => {
+  el("login").style.display = "none";
+  el("panel").style.display = "block";
+  aturTimerDiam();
+  clearTimeout(timerKedaluwarsa);
+  const sisa = Number(kedaluwarsa) - Date.now();
+  if (sisa > 0) timerKedaluwarsa = setTimeout(keluar, sisa);
+};
+
 // Admin selalu tanpa popup sentuh dan tanpa layar penuh
 window.saatPointerDown = () => aturTimerDiam();
 document.addEventListener("keydown", aturTimerDiam);
@@ -89,20 +104,7 @@ siapkanSentuh({ tanpaPopup: true });
 // Ada tiket: jangan tampilkan form PIN sambil menunggu pemeriksaan sesi
 if (!tiketAdmin()) el("login").style.display = "block";
 
-// Login tiket Admin
-function tampilPanel(kedaluwarsa) {
-  el("login").style.display = "none";
-  el("panel").style.display = "block";
-  aturTimerDiam();
-  clearTimeout(timerKedaluwarsa);
-  const sisa = Number(kedaluwarsa) - Date.now();
-  if (sisa > 0) timerKedaluwarsa = setTimeout(keluar, sisa);
-}
-function aturTimerDiam() {
-  if (el("panel").style.display !== "block") return;
-  clearTimeout(timerDiam);
-  timerDiam = setTimeout(keluar, 10 * 60 * 1000);
-}
+// Tetap function: dipanggil dari onclick di HTML
 async function masuk() {
   const pin = nilaiSamaran(el("pin")).trim();
   if (!pin) { info("Masukkan PIN dulu"); return; }
@@ -136,7 +138,7 @@ el("pin").addEventListener("keydown", e => {
   if (e.key === "Enter") masuk();
 });
 // Balik dari halaman lain: panel hanya tampil kalau tiket masih sah
-(async function () {
+(async () => {
   const tiket = tiketAdmin();
   if (!tiket) return;
   try {
@@ -152,7 +154,7 @@ el("pin").addEventListener("keydown", e => {
   }
 })();
 
-// Pengaturan PIN
+// Pengaturan PIN, tetap function: dipanggil dari onclick di HTML
 function togglePanelPin() {
   const panel = el("panelPin");
   panel.style.display = panel.style.display === "block" ? "none" : "block";
