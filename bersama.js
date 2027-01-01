@@ -44,6 +44,17 @@ const pisahCatatan = p => {
   });
   return { catatanPerItem, catatanSisa };
 };
+const hargaMinMax = subs => {
+  if(!subs.length) return null;
+  const grups = [...new Set(subs.map(v => v.grup))];
+  let min = 0, max = 0;
+  grups.forEach(g => {
+    const harga = subs.filter(v => v.grup === g).map(v => Number(v.harga) || 0);
+    min += Math.min(...harga);
+    max += Math.max(...harga);
+  });
+  return { min, max };
+};
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
 const tiketKasir = () => ambilTiket("tiketKasir");
@@ -449,16 +460,10 @@ const dataEtalase = { menu: [], kategori: [], varian: [], bestSeller: [], katAkt
 const varianEtalase = m => dataEtalase.varian.filter(
   v => v.kategori === m.kategori && v.menu === m.nama);
 const hargaRingkasEtalase = m => {
-  const subs = varianEtalase(m);
-  if(!subs.length) return rp(m.harga);
-  const grups = [...new Set(subs.map(v => v.grup))];
-  let min = 0, max = 0;
-  grups.forEach(g => {
-    const harga = subs.filter(v => v.grup === g).map(v => Number(v.harga) || 0);
-    min += Math.min(...harga);
-    max += Math.max(...harga);
-  });
-  return min === max ? rp(min) : rp(min) + " - " + rp(max);
+  const hasil = hargaMinMax(varianEtalase(m));
+  if(!hasil) return rp(m.harga);
+  return hasil.min === hasil.max ? rp(hasil.min)
+    : rp(hasil.min) + " - " + rp(hasil.max);
 };
 const chipsVarianEtalase = m => {
   const subs = varianEtalase(m);
