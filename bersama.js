@@ -17,6 +17,13 @@ const rpSingkat = n => {
 };
 const tglStr = d =>
   [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
+const isAktifMenu = x => x.aktif === true || x.aktif === "TRUE" ||
+  x.aktif === "true" || x.aktif === undefined;
+const tanggalDari = iso => tglStr(new Date(iso));
+const pisahItem = teks => {
+  const cocok = String(teks).match(/^(.*?)(?:\s+x(\d+))?$/);
+  return { nama: cocok[1].trim(), jumlah: Number(cocok[2] || 1) };
+};
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
 const tiketKasir = () => ambilTiket("tiketKasir");
@@ -419,8 +426,6 @@ const badgeBestSeller = (menuBestSeller, m, kelas) => {
 // Nama diberi akhiran Etalase supaya tidak bentrok dengan
 // variabel Backend dan Kasir yang namanya mirip.
 const dataEtalase = { menu: [], kategori: [], varian: [], bestSeller: [], katAktif: null };
-const isAktifEtalase = x => x.aktif === true || x.aktif === "TRUE" ||
-  x.aktif === "true" || x.aktif === undefined;
 const varianEtalase = m => dataEtalase.varian.filter(
   v => v.kategori === m.kategori && v.menu === m.nama);
 const hargaRingkasEtalase = m => {
@@ -470,7 +475,7 @@ const renderEtalase = () => {
   el("daftar").innerHTML = `
     <button type="button" class="kembali" onclick="pilihKategoriEtalase(null)"><span class="ikon-tombol">←</span>Semua Kategori</button>
     ${items.map(m => {
-      const aktif = isAktifEtalase(m);
+      const aktif = isAktifMenu(m);
       return `<div class="item ${aktif ? "" : "habis"}">
         <div class="item-atas">
           <div class="ikon">${m.ikon}</div>
