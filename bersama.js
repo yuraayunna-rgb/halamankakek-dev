@@ -1,5 +1,7 @@
 // ===== Bersama: dipakai Index, LayarQR, Backend, Admin, Kasir, Laporan =====
-const API = "https://script.google.com/macros/s/AKfycbz5dM9RL_vzKIID3G5obX5Z7At6IKO1qbliEqY6xky4di-wzoGOPeR6VLpgKp7RrU7x/exec";
+const API = location.pathname.includes("halamankakek-dev")
+  ? "https://script.google.com/macros/s/AKfycbz5dM9RL_vzKIID3G5obX5Z7At6IKO1qbliEqY6xky4di-wzoGOPeR6VLpgKp7RrU7x/exec"
+  : "https://script.google.com/macros/s/AKfycbztycJL_nVoCHQ0eoumyOMVkt24qMDNQOLVqL1Xjxu3Kdb8a5QDFMHnJvRWDxG0aXIDUg/exec";
 const QRIS_STATIS = "00020101021126570011ID.DANA.WWW011893600915303853634902090385363490303UMI51440014ID.CO.QRIS.WWW0215ID10266777679430303UMI5204581253033605802ID5922Halaman Kakek, Makanan6011Tasikmalaya61054611563048BCC";
 
 const el = id => document.getElementById(id);
