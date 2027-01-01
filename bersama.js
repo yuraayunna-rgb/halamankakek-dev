@@ -19,10 +19,30 @@ const tglStr = d =>
   [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 const isAktifMenu = x => x.aktif === true || x.aktif === "TRUE" ||
   x.aktif === "true" || x.aktif === undefined;
-const tanggalDari = iso => tglStr(new Date(iso));
-const pisahItem = teks => {
-  const cocok = String(teks).match(/^(.*?)(?:\s+x(\d+))?$/);
-  return { nama: cocok[1].trim(), jumlah: Number(cocok[2] || 1) };
+const tanggalDari = p => {
+  if(p.tanggal) return p.tanggal;
+  const d = new Date(p.waktu);
+  return isNaN(d) ? "" : tglStr(d);
+};
+const pisahItem = s => {
+  const m = String(s).match(/^(.*) x(\d+)$/);
+  return m ? { nama: m[1], qty: +m[2] } : { nama: s, qty: 1 };
+};
+const pisahCatatan = p => {
+  const catatanPerItem = {}, catatanSisa = [];
+  const namaItemPesanan =
+    String(p.pesanan || "").split(", ").map(s => pisahItem(s).nama);
+  String(p.catatan || "").split(" | ").forEach(bagian => {
+    const teks = bagian.trim();
+    if(!teks || /^Diskon\s+\d+%:/.test(teks)) return;
+    const titik = teks.indexOf(": ");
+    const namaCatatan = titik > 0 ? teks.slice(0, titik).trim() : "";
+    const isiCatatan = titik > 0 ? teks.slice(titik + 2).trim() : "";
+    if(namaCatatan && isiCatatan && namaItemPesanan.includes(namaCatatan))
+      catatanPerItem[namaCatatan] = isiCatatan;
+    else catatanSisa.push(teks);
+  });
+  return { catatanPerItem, catatanSisa };
 };
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
