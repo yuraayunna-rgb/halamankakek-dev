@@ -207,9 +207,8 @@ function tanya(teks, opsi){
     batal.onclick = () => selesai(false);
   });
 }
-function info(teks){
-  return tanya(teks, { ikon: "ℹ️", judul: "Perhatian", satuTombol: true });
-}
+const info = teks =>
+  tanya(teks, { ikon: "ℹ️", judul: "Perhatian", satuTombol: true });
 
 // ===== Popup hasil simpan dan hapus =====
 const popupHasil = (ikon, judul, teks, bahaya) =>
