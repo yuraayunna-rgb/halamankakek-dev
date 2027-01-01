@@ -673,8 +673,6 @@ ${p.status!=="Ditolak"&&p.status!=="Selesai"?`<button class="btn-tolak" onclick=
 <button class="btn-cetak" onclick="cetakNota('${p.nota}')">🖨️ Cetak Nota</button>
 ${p.status==="Selesai"?`<button class="btn-batal-selesai" onclick="batalSelesai('${p.nota}')">↩️ Batal Selesai</button>`:""}
 <button class="btn-hapus" onclick="hapus('${p.nota}')">🗑️ Hapus</button>
-${p.status==="Selesai"?`<button class="btn-batal-selesai" onclick="batalSelesai('${p.nota}')">↩️ Batal Selesai</button>`:""}
-<button class="btn-hapus" onclick="hapus('${p.nota}')">🗑️ Hapus</button>
 ${p.status==="Baru"?`<button class="btn-selesai" ${!sudah?"disabled":""} onclick="selesaiPesanan('${p.nota}')">✅ Selesai</button>`:""}
 </div></div>`;
 }).join("")||`<div class="kosong">${tabAktif==="masuk"?"Tidak ada pesanan masuk":"Tidak ada pesanan selesai di tanggal ini"}</div>`;
