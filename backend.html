@@ -83,8 +83,6 @@ const tutupSemuaForm = () => {
   el("formMenu").style.display = "none";
   el("panahMenu").textContent = "▾";
 };
-const isAktif = x =>
-  x.aktif === true || x.aktif === "TRUE" || x.aktif === "true" || x.aktif === undefined;
 
 const DAFTAR_IKON = ["🍽️","☕","🍵","🧋","🥤","🧃","🍹","🥛","🍔","🍟","🍕","🌭","🥪","🌮","🍜","🍝","🍚","🍛","🍗","🍖","🥩","🍳","🥞","🧇","🍰","🍩","🍪","🍦","🍧","🍮","🍫","🍿","🥜","🍎","🍌","🍓","🍋","🥑","🌶️","🧀","🥚","🍞","🥐","⭐","🔥","✨","❤️","👑","🎉","🌿","🏠"];
 const htmlPilihIkon = (id, nilai) => {
@@ -147,7 +145,7 @@ function simpanEditKategori(){
 // Harga ringkas sama seperti index: min dan max dijumlahkan per grup,
 // sub yang habis tidak dihitung karena tidak tampil ke pelanggan
 const teksHarga = (m, subs) => {
-  const aktif = subs.map(x => x.v).filter(v => isAktif(v));
+  const aktif = subs.map(x => x.v).filter(v => isAktifMenu(v));
   if(!aktif.length) return rp(m.harga);
   const grups = [...new Set(aktif.map(v => v.grup))];
   let min = 0, max = 0;
@@ -178,7 +176,7 @@ const render = () => {
     wadah.innerHTML = `<div class="grid">
       ${semuaKategori.map(k => {
         const items = semuaMenu.filter(m => m.kategori === k.nama);
-        const habis = items.filter(m => !isAktif(m)).length;
+        const habis = items.filter(m => !isAktifMenu(m)).length;
         return `<div class="kat" onclick="katAktif='${k.nama}';subTerbuka=null;editSub=null;editMenu=null;formSubTerbuka=null;render()">
           <div class="ikon">${k.ikon}</div>
           <div class="teks"><b>${k.nama}</b>
@@ -204,7 +202,7 @@ const render = () => {
   wadah.innerHTML = `
     <button class="kembali" onclick="katAktif=null;subTerbuka=null;editSub=null;editMenu=null;formSubTerbuka=null;render()"><span class="ikon-tombol">←</span>Semua Kategori</button>
     ${items.map(({m, i}) => {
-      const aktif = isAktif(m);
+      const aktif = isAktifMenu(m);
       const subs = varianMenu(m);
       const terbuka = subTerbuka === i;
       const editTerbuka = editMenu === i;
@@ -247,7 +245,7 @@ const panelEditMenu = (m, i) => `<div class="panel-sub">
   </div>`;
 const panelSub = (m, i, subs) => `<div class="panel-sub">
     ${subs.map(({v, i:vi}) => {
-      const aktif = isAktif(v);
+      const aktif = isAktifMenu(v);
       return `<div class="sub-item ${aktif ? "" : "habis"}">
         <div class="info"><span class="grup">${v.grup.toUpperCase()}</span><b>${v.pilihan}</b>
         ${editSub === vi
@@ -371,7 +369,7 @@ function simpanEditMenu(i){
 }
 function ubahAktif(i){
   const m = semuaMenu[i];
-  kirim({action:"ubahAktif", kategori:m.kategori, nama:m.nama, aktif:!isAktif(m)});
+  kirim({action:"ubahAktif", kategori:m.kategori, nama:m.nama, aktif:!isAktifMenu(m)});
 }
 async function hapusMenu(i){
   const m = semuaMenu[i];
@@ -397,7 +395,7 @@ function tambahVarian(i){
 function ubahAktifVarian(vi){
   const v = semuaVarian[vi];
   kirim({action:"ubahAktifVarian", kategori:v.kategori, menu:v.menu,
-    grup:v.grup, pilihan:v.pilihan, aktif:!isAktif(v)});
+    grup:v.grup, pilihan:v.pilihan, aktif:!isAktifMenu(v)});
 }
 async function hapusVarian(vi){
   const v = semuaVarian[vi];
