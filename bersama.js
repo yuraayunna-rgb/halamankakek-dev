@@ -15,10 +15,8 @@ function rpSingkat(n){
     return "Rp" + Math.round(n / 1000) + "rb";
   return rp(n);
 }
-function tglStr(d){
-  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-}
-
+const tglStr = d =>
+  [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
 const tiketKasir = () => ambilTiket("tiketKasir");
