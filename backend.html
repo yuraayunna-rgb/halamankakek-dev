@@ -57,9 +57,7 @@ let menuBestSeller = [], editKategori = null;
 let subTerbuka = null, editSub = null, editMenu = null, formSubTerbuka = null;
 
 // Popup sentuh dari bersama.js
-siapkanSentuh({
-  tanpaPopup: new URLSearchParams(location.search).get("dari") === "admin" || !!tiketAdmin()
-});
+siapkanSentuh({ tanpaPopup: tanpaPopupAdmin() });
 
 const bukaPanel = () => {
   el("btnAdmin").style.display = "inline-flex";
