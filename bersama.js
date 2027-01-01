@@ -545,8 +545,6 @@ function pasangTombolKeluar(){
 // ===== Penanda DEV di Kasir dan Admin =====
 function pasangPenandaDev(){
   if(!location.pathname.includes("halamankakek-dev")) return;
-  const kelas = document.body.classList;
-  if(!kelas.contains("halaman-kasir") && !kelas.contains("halaman-admin")) return;
   if(document.querySelector(".penandaDev")) return;
   if(!document.title.startsWith("[DEV]"))
     document.title = "[DEV] " + document.title;
