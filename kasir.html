@@ -528,11 +528,11 @@ el("tabMasuk").classList.toggle("aktif",tab==="masuk");
 el("tabSelesai").classList.toggle("aktif",tab==="selesai");
 el("filterTanggal").style.display=tab==="selesai"?"flex":"none";
 if(tab==="selesai"){tanggalFilter=tanggalHariIni();el("pilihTanggal").value=tanggalFilter}
-renderDaftar();
+renderDaftar();muat();
 }
 function gantiTanggal(tgl){
 tanggalFilter=tgl||tanggalHariIni();
-el("pilihTanggal").value=tanggalFilter;renderDaftar();
+el("pilihTanggal").value=tanggalFilter;renderDaftar();muat();
 }
 const tanggalHariIni=()=>tglStr(new Date());
 const tanggalDari=p=>{
@@ -590,18 +590,25 @@ timerVerif=setInterval(()=>{if(adaVerif)bicara("Menunggu verifikasi pembayaran Q
 adaVerif=false;clearInterval(timerVerif);timerVerif=null;
 }
 };
+// Optimasi: hanya pesanan hari ini plus yang menggantung,
+// tab Selesai tanggal lain ikut menarik tanggal itu
 const muat=async ()=>{
 if(!tiketAktif())return;
 try{
-const data=await ambilJson(API+"?action=pesanan&tiket="+encodeURIComponent(tiketAktif()));
-if(!data||!Array.isArray(data.pesanan))throw new Error("pesanan kosong");
-const notaMasuk=data.pesanan.filter(p=>p.status==="Baru").map(p=>p.nota);
+const tiket=encodeURIComponent(tiketAktif());
+const urls=[API+"?action=pesanan&lingkup=kasir&tiket="+tiket];
+if(tabAktif==="selesai"&&tanggalFilter&&tanggalFilter!==tanggalHariIni())
+urls.push(API+"?action=pesanan&tanggal="+tanggalFilter+"&tiket="+tiket);
+const hasil=await Promise.all(urls.map(u=>ambilJson(u)));
+if(hasil.some(d=>!d||!Array.isArray(d.pesanan)))throw new Error("pesanan kosong");
+const gabung=[...new Map(hasil.flatMap(d=>d.pesanan).map(p=>[p.nota,p])).values()];
+const notaMasuk=gabung.filter(p=>p.status==="Baru").map(p=>p.nota);
 if(notaDikenal!==null&&notaMasuk.some(nota=>!notaDikenal.includes(nota)))bunyi();
-notaDikenal=[...new Set([...(notaDikenal||[]),...data.pesanan.map(p=>p.nota)])];
-const verif=data.pesanan.filter(p=>p.bayar==="Menunggu Verifikasi").length;
+notaDikenal=[...new Set([...(notaDikenal||[]),...gabung.map(p=>p.nota)])];
+const verif=gabung.filter(p=>p.bayar==="Menunggu Verifikasi").length;
 cekVerif(verif);
 el("info").textContent=verif?"⏳ "+verif+" menunggu verifikasi":"tidak ada verifikasi tertunda";
-dataTerakhir=data.pesanan;renderDaftar();
+dataTerakhir=gabung;renderDaftar();
 }catch(e){
 el("info").textContent="⚠️ gagal memuat, mencoba lagi...";
 }
@@ -679,7 +686,7 @@ ${p.status!=="Baru"?"":menunggu?`
 ${p.status!=="Ditolak"&&p.status!=="Selesai"?`<button class="btn-tolak" onclick="tolak('${p.nota}')">🚫 Tolak</button>`:""}
 <button class="btn-cetak" onclick="cetakNota('${p.nota}')">🖨️ Cetak Nota</button>
 ${p.status==="Selesai"?`<button class="btn-batal-selesai" onclick="batalSelesai('${p.nota}')">↩️ Batal Selesai</button>`:""}
-<button class="btn-hapus" onclick="hapus('${p.nota}')">🗑️ Hapus</button>
+${p.status!=="Selesai"&&p.bayar!=="Sudah Bayar"?`<button class="btn-hapus" onclick="hapus('${p.nota}')">🗑️ Hapus</button>`:""}
 ${p.status==="Baru"?`<button class="btn-selesai" ${!sudah?"disabled":""} onclick="selesaiPesanan('${p.nota}')">✅ Selesai</button>`:""}
 </div></div>`;
 }).join("")||`<div class="kosong">${tabAktif==="masuk"?"Tidak ada pesanan masuk":"Tidak ada pesanan selesai di tanggal ini"}</div>`;
