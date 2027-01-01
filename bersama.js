@@ -489,6 +489,27 @@ const buatKanvasQris = async p => {
   x.beginPath(); x.roundRect(36, 36, W - 72, H - 72, 104); x.stroke();
   return c;
 };
+// Kelompok 10: poster QRIS Kasir dan LayarQR, gagal buat poster balik ke QR polos
+const isiPosterQris = async (id, p, gayaImg, ukuranCadangan, masihBerlaku) => {
+  el(id).innerHTML = "Memuat QRIS...";
+  try{
+    const c = await buatKanvasQris(p);
+    if(masihBerlaku && !masihBerlaku()) return;
+    el(id).innerHTML = "";
+    const img = document.createElement("img");
+    img.src = c.toDataURL("image/jpeg", 0.92);
+    img.style.cssText = gayaImg;
+    el(id).appendChild(img);
+  }catch(e){
+    if(masihBerlaku && !masihBerlaku()) return;
+    el(id).innerHTML = "";
+    new QRCode(el(id), {text:qrisDinamis(p.total),
+      width:ukuranCadangan, height:ukuranCadangan,
+      correctLevel:QRCode.CorrectLevel.M});
+    el(id).removeAttribute("title");
+    el(id).querySelectorAll("[title]").forEach(x => x.removeAttribute("title"));
+  }
+};
 
 // ===== Best Seller =====
 const peringkatBestSeller = (menuBestSeller, m) =>
@@ -527,6 +548,11 @@ const muatEtalase = async () => {
     dataEtalase[kunci] = data[kunci] || [];
   });
   renderEtalase();
+};
+// Kelompok 11: etalase Index dan LayarQR, muat lalu segarkan tiap 30 detik
+const mulaiEtalase = () => {
+  muatEtalase();
+  setInterval(muatEtalase, 30000);
 };
 // Tetap function: dipanggil dari onclick di HTML
 function pilihKategoriEtalase(nama){
