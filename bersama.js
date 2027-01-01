@@ -549,6 +549,10 @@ function pasangPenandaDev(){
     ikonProd.rel = "icon";
     ikonProd.href = "logo.png";
     document.head.appendChild(ikonProd);
+    const ikonSentuhProd = document.createElement("link");
+    ikonSentuhProd.rel = "apple-touch-icon";
+    ikonSentuhProd.href = "logo.png";
+    document.head.appendChild(ikonSentuhProd);
     return;
   }
   if(document.querySelector(".penandaDev")) return;
@@ -556,8 +560,16 @@ function pasangPenandaDev(){
     document.title = "[DEV] " + document.title;
   const ikon = document.createElement("link");
   ikon.rel = "icon";
-  ikon.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23b3261e'/%3E%3Ctext x='50' y='62' font-size='34' font-weight='700' font-family='sans-serif' fill='white' text-anchor='middle'%3EDEV%3C/text%3E%3C/svg%3E";
+  ikon.href = "data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
+    "<circle cx='50' cy='50' r='50' fill='#b3261e'/>" +
+    "<text x='50' y='62' font-size='34' font-family='Arial' " +
+    "font-weight='bold' fill='white' text-anchor='middle'>DEV</text></svg>");
   document.head.appendChild(ikon);
+  const ikonSentuh = document.createElement("link");
+  ikonSentuh.rel = "apple-touch-icon";
+  ikonSentuh.href = ikon.href;
+  document.head.appendChild(ikonSentuh);
   const penanda = document.createElement("div");
   penanda.className = "penandaDev no-print";
   penanda.textContent = "DEV";
