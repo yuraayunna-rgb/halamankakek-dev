@@ -66,6 +66,9 @@ const gerbangAdmin = async bukaPanel => {
   }
   bukaPanel();
 };
+const dariAdmin = () =>
+  new URLSearchParams(location.search).get("dari") === "admin";
+const tanpaPopupAdmin = () => dariAdmin() || !!tiketAdmin();
 const ambilTiket = nama => sessionStorage.getItem(nama) || "";
 const tiketAdmin = () => ambilTiket("tiketAdmin");
 const tiketKasir = () => ambilTiket("tiketKasir");
