@@ -144,24 +144,12 @@ el("panel").style.display="block";
 if(!sudahMulai){sudahMulai=true;masuk()}
 else muat();
 };
-// Tetap function: dipanggil dari onclick di HTML
-async function masukLayar(){
-const btn=el("btnMasuk");
-btn.disabled=true;btn.textContent="Memeriksa...";
-let hasil=null;
-try{
-hasil=await kirimServer({action:"login",jenis:"kasirLayar",pin:nilaiSamaran(el("pin"))});
-}catch(e){info("Gagal terhubung, coba lagi")}
-btn.disabled=false;btn.textContent="Masuk";
-if(!hasil)return;
-if(!hasil.ok)return info(hasil.pesan||"PIN salah");
-sessionStorage.setItem("tiketKasir",hasil.tiket);
-kosongkanSamaran(el("pin"));
-bukaPanel();
-}
-el("pin").addEventListener("keydown",e=>{
-if(e.key==="Enter")masukLayar();
+// Login PIN dari bersama.js, dipanggil dari onclick di HTML
+const masukLayar=()=>loginPin({
+jenis:"kasirLayar",namaTiket:"tiketKasir",
+saatBerhasil:()=>bukaPanel()
 });
+enterPin(masukLayar);
 (async ()=>{
 if(!tiketAktif())return;
 try{
