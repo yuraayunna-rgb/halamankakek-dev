@@ -102,18 +102,18 @@
 <script src="bersama.js"></script>
 <script>
 const tampil=(id,ya)=>el(id).style.display=ya?"flex":"none";
-async function kirim(data){
+const kirim=async data=>{
 const hasil=await kirimServer({...data,tiket:tiketAktif()});
 if(!hasil.ok&&hasil.pesan==="Tidak berhak")sesiBerakhir();
 return hasil;
-}
-function sesiBerakhir(){
+};
+const sesiBerakhir=()=>{
 sessionStorage.removeItem("tiketKasir");
 if(!tiketAdmin()){
 el("panel").style.display="none";
 el("login").style.display="block";
 }
-}
+};
 const kutip=s=>s.replace(/'/g,"\\'");
 let notaDikenal=null,audioCtx=null,tabAktif="masuk",dataTerakhir=[],hargaMenu={},semuaVarian=[],tanggalFilter="";
 let semuaMenuManual=[],semuaKategoriManual=[],keranjang={},pilihanVar={},kategoriManualAktif="",diskonPersen=0,cariManual="";
@@ -143,12 +143,13 @@ pasangSamaran(el("pin"));
 // Ada tiket: jangan tampilkan form PIN sambil menunggu pemeriksaan sesi
 if(!tiketAktif())el("login").style.display="block";
 
-function bukaPanel(){
+const bukaPanel=()=>{
 el("login").style.display="none";
 el("panel").style.display="block";
 if(!sudahMulai){sudahMulai=true;masuk()}
 else muat();
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 async function masukLayar(){
 const btn=el("btnMasuk");
 btn.disabled=true;btn.textContent="Memeriksa...";
@@ -166,7 +167,7 @@ bukaPanel();
 el("pin").addEventListener("keydown",e=>{
 if(e.key==="Enter")masukLayar();
 });
-(async function(){
+(async ()=>{
 if(!tiketAktif())return;
 try{
 const hasil=await kirim({action:"cekSesi"});
@@ -186,15 +187,15 @@ timerReloadBesar=setTimeout(()=>location.reload(),30*60*1000);
 };
 ["touchstart","click","keydown","scroll"].forEach(ev=>document.addEventListener(ev,aturReloadBesar,{passive:true}));
 
-function pancingSuara(){
+const pancingSuara=()=>{
 if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
 if(audioCtx.state==="suspended")audioCtx.resume();
 if(window.speechSynthesis){
 speechSynthesis.getVoices();
 const p=new SpeechSynthesisUtterance("");p.volume=0;speechSynthesis.speak(p);
 }
-}
-async function muatMenu(){
+};
+const muatMenu=async ()=>{
 try{
 const data=await ambilJson(API);
 if(!data||!Array.isArray(data.menu))throw new Error("menu kosong");
@@ -206,15 +207,15 @@ if(el("modalManual").style.display==="flex")renderManual();
 }catch(e){
 setTimeout(muatMenu,3000);
 }
-}
-function masuk(){
+};
+const masuk=()=>{
 pancingSuara();jagaLayar();aturReloadBesar();
 muat();setInterval(muat,3000);
 muatMenu();
 setInterval(()=>{if(el("modalManual").style.display!=="flex")muatMenu()},30000);
-}
+};
 const varianDari=m=>semuaVarian.filter(v=>v.kategori===m.kategori&&v.menu===m.nama&&isAktifManual(v));
-function kombinasiManual(i){
+const kombinasiManual=i=>{
 const m=semuaMenuManual[i],vars=varianDari(m);
 if(!vars.length)return{nama:m.nama,harga:Number(m.harga||0)};
 const p=pilihanVar[i]||{},grups=[...new Set(vars.map(v=>v.grup))];
@@ -222,8 +223,8 @@ if(!grups.every(g=>p[g]))return null;
 const total=grups.map(g=>vars.find(v=>v.grup===g&&v.pilihan===p[g]))
 .reduce((t,v)=>t+(Number(v.harga)||0),0);
 return{nama:m.nama+" "+grups.map(g=>p[g]).join(" "),harga:total||Number(m.harga||0)};
-}
-function resetManual(){
+};
+const resetManual=()=>{
 keranjang={};pilihanVar={};kategoriManualAktif="";catatanTerbuka.clear();
 diskonPersen=0;cariManual="";modeEdit=null;
 ["cariManual","manualNama"].forEach(id=>el(id).value="");
@@ -231,7 +232,8 @@ el("manualNama").disabled=false;
 el("judulManual").textContent="+ Pesanan Manual";
 el("petunjukManual").textContent="Untuk pelanggan yang memesan langsung di kasir.";
 el("manualSimpan").textContent="Simpan Pesanan";
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 function bukaManual(){
 resetManual();
 tampil("modalManual",true);renderManual();
@@ -274,6 +276,7 @@ modeEdit=null;el("manualNama").disabled=false;
 }
 const pilihKategoriManual=kat=>{kategoriManualAktif=kategoriManualAktif===kat?"":kat;renderManual()};
 const cariMenuManual=teks=>{cariManual=teks.trim().toLowerCase();renderManual()};
+// Tetap function: dipanggil dari onclick di HTML
 function pilihVarManual(i,grup,pilihan){
 if(!pilihanVar[i])pilihanVar[i]={};
 pilihanVar[i][grup]=pilihan;renderManual();
@@ -286,6 +289,7 @@ renderManual();
 }
 const perluPinKurang=nama=>!!(modeEdit&&modeEdit.awal[nama]&&
 (keranjang[nama]?keranjang[nama].qty:0)<=modeEdit.awal[nama]);
+// Tetap function: dipanggil dari onclick di HTML
 async function ubahQtyManual(i,delta){
 const k=kombinasiManual(i);
 if(!k)return info("Pilih varian dulu");
@@ -306,6 +310,7 @@ tambahQty(nama,keranjang[nama].harga,delta);
 if(!Object.keys(keranjang).length)tutupKeranjangManual();
 }
 const ubahCatatanManual=(nama,nilai)=>{if(keranjang[nama])keranjang[nama].catatan=nilai};
+// Tetap function: dipanggil dari onclick di HTML
 function bukaCatatan(nama){
 catatanTerbuka.add(nama);renderManual();
 const input=document.querySelector(`[data-catatan="${CSS.escape(nama)}"]`);
@@ -318,6 +323,7 @@ catatanTerbuka.delete(nama);renderManual();
 const subtotalKeranjang=()=>Object.values(keranjang).reduce((t,x)=>t+x.harga*x.qty,0);
 const nilaiDiskon=()=>Math.round(subtotalKeranjang()*diskonPersen/100);
 const totalKeranjang=()=>subtotalKeranjang()-nilaiDiskon();
+// Tetap function: dipanggil dari onclick di HTML
 async function pilihDiskonPersen(persen){
 if(persen===diskonPersen)return;
 const perluPin=(persen===50)||(modeEdit&&persen>diskonPersen);
@@ -327,7 +333,7 @@ diskonPersen=persen;renderManual();
 const bukaKeranjangManual=()=>{renderManual();tampil("modalKeranjangManual",true)};
 const tutupKeranjangManual=()=>tampil("modalKeranjangManual");
 
-function renderManual(){
+const renderManual=()=>{
 el("chipKategoriManual").innerHTML=["Semua",...semuaKategoriManual.map(k=>k.nama)].map(k=>
 `<button class="${k===kategoriManualAktif?"aktif":""}" onclick="pilihKategoriManual('${k}')">${k}</button>`).join("");
 el("daftarMenuManual").innerHTML=semuaMenuManual.map((m,i)=>({m,i}))
@@ -387,10 +393,10 @@ rincian.style.display=nilaiDiskon()>0?"block":"none";
 rincian.innerHTML=nilaiDiskon()>0?`
 <div class="baris"><span>Subtotal</span><span>${rp(subtotalKeranjang())}</span></div>
 <div class="baris potongan"><span>Diskon ${diskonPersen}%</span><span>− ${rp(nilaiDiskon())}</span></div>`:"";
-}
+};
 // Popup QRIS menampilkan poster dari bersama.js, QR dibuat ulang
 // dari total nota yang dibuka; gagal buat poster balik ke QR polos
-async function tampilkanQris(nota,total){
+const tampilkanQris=async (nota,total)=>{
 notaQrisManual=nota;
 el("qrManual").innerHTML="Memuat QRIS...";
 tampil("modalQrisManual",true);
@@ -407,9 +413,10 @@ new QRCode(el("qrManual"),{text:qrisDinamis(total),width:240,height:240,correctL
 el("qrManual").removeAttribute("title");
 el("qrManual").querySelectorAll("[title]").forEach(e2=>e2.removeAttribute("title"));
 }
-}
+};
 const popupPesanan=(judul,nota,total)=>tanya("Nota "+nota+" · "+rp(total),
 {ikon:"✅",judul,oke:"OK",satuTombol:true});
+// Tetap function: dipanggil dari onclick di HTML
 async function simpanManual(){
 const items=Object.values(keranjang);
 if(!items.length)return popupGagal("Pilih menu dulu");
@@ -465,6 +472,7 @@ if(!nota)return;
 bayar(nota,"Sudah Bayar");
 }
 let pilihBayarNota=null;
+// Tetap function: dipanggil dari onclick di HTML
 function bukaPilihBayar(nota){
 const p=cariNota(nota);
 if(!p)return;
@@ -485,6 +493,7 @@ if(p)p.metode="❌";
 muat();
 }
 const tutupPilihBayar=()=>{tampil("modalPilihBayar");pilihBayarNota=null};
+// Tetap function: dipanggil dari onclick di HTML
 async function pilihBayarTunai(){
 const nota=pilihBayarNota,p=cariNota(nota);
 tutupPilihBayar();
@@ -512,6 +521,7 @@ p.metode="QRIS";
 }
 tampilkanQris(p.nota,p.total);
 }
+// Tetap function: dipanggil dari onclick di HTML
 function gantiTab(tab){
 tabAktif=tab;
 el("tabMasuk").classList.toggle("aktif",tab==="masuk");
@@ -524,15 +534,12 @@ function gantiTanggal(tgl){
 tanggalFilter=tgl||tanggalHariIni();
 el("pilihTanggal").value=tanggalFilter;renderDaftar();
 }
-function tanggalHariIni(){
-const d=new Date();
-return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-}
-function tanggalDari(p){
+const tanggalHariIni=()=>tglStr(new Date());
+const tanggalDari=p=>{
 if(p.tanggal)return p.tanggal;
 const d=new Date(p.waktu);
-return isNaN(d)?"":d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-}
+return isNaN(d)?"":tglStr(d);
+};
 const tanggalTampil=p=>{
 const tgl=tanggalDari(p);
 return tgl?new Date(tgl+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}):"";
@@ -541,16 +548,16 @@ const jamDari=p=>{
 const d=new Date(p.waktu);
 return isNaN(d)?p.waktu:pad(d.getHours())+":"+pad(d.getMinutes());
 };
-function suaraPerempuan(){
+const suaraPerempuan=()=>{
 if(!window.speechSynthesis)return null;
 const semua=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith("id"));
 if(!semua.length)return null;
 return semua.find(v=>/female|perempuan|gadis|damayanti|sari|dewi|putri|ayu/i.test(v.name))
 ||semua.find(v=>/google/i.test(v.name))
 ||semua.find(v=>!/male|laki|andika|budi|ardi/i.test(v.name))||semua[0];
-}
+};
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
-function bicara(teks){
+const bicara=teks=>{
 if(!window.speechSynthesis)return false;
 speechSynthesis.cancel();
 const suara=new SpeechSynthesisUtterance(teks);
@@ -559,8 +566,8 @@ const v=suaraPerempuan();if(v)suara.voice=v;
 suara.rate=0.95;suara.pitch=1.1;suara.volume=1;
 speechSynthesis.speak(suara);
 return true;
-}
-function bunyi(){
+};
+const bunyi=()=>{
 if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);
 if(bicara("Pesanan baru diterima")||!audioCtx)return;
 if(audioCtx.state==="suspended")audioCtx.resume();
@@ -573,8 +580,8 @@ g.gain.setValueAtTime(0.9,mulai);
 g.gain.exponentialRampToValueAtTime(0.001,mulai+0.45);
 o.start(mulai);o.stop(mulai+0.5);
 });
-}
-function cekVerif(jumlah){
+};
+const cekVerif=jumlah=>{
 if(jumlah>0&&!adaVerif){
 adaVerif=true;bicara("Menunggu verifikasi pembayaran QRIS");
 clearInterval(timerVerif);
@@ -582,8 +589,8 @@ timerVerif=setInterval(()=>{if(adaVerif)bicara("Menunggu verifikasi pembayaran Q
 }else if(jumlah===0&&adaVerif){
 adaVerif=false;clearInterval(timerVerif);timerVerif=null;
 }
-}
-async function muat(){
+};
+const muat=async ()=>{
 if(!tiketAktif())return;
 try{
 const data=await ambilJson(API+"?action=pesanan&tiket="+encodeURIComponent(tiketAktif()));
@@ -598,8 +605,8 @@ dataTerakhir=data.pesanan;renderDaftar();
 }catch(e){
 el("info").textContent="⚠️ gagal memuat, mencoba lagi...";
 }
-}
-function renderOmzet(){
+};
+const renderOmzet=()=>{
 const kotak=el("omzet");
 if(tabAktif!=="selesai"){kotak.style.display="none";return}
 const tgl=tanggalFilter||tanggalHariIni();
@@ -616,12 +623,12 @@ kotak.innerHTML=`
 <div class="kotak"><small>TUNAI · ${tunai.length} TRANSAKSI</small><b>${rp(jumlah(tunai))}</b></div>
 <div class="kotak"><small>QRIS · ${qris.length} TRANSAKSI</small><b>${rp(jumlah(qris))}</b></div>
 <div class="kotak diskon"><small>TOTAL POTONGAN DISKON · ${lunas.filter(p=>diskonDari(p)).length} TRANSAKSI</small><b>− ${rp(totalDiskon)}</b></div>`;
-}
+};
 const pisahItem=s=>{
 const m=s.match(/^(.*) x(\d+)$/);
 return m?{nama:m[1],qty:+m[2]}:{nama:s,qty:1};
 };
-function renderDaftar(){
+const renderDaftar=()=>{
 renderOmzet();
 const tgl=tanggalFilter||tanggalHariIni();
 const tampilData=dataTerakhir.filter(p=>tabAktif==="masuk"
@@ -676,8 +683,8 @@ ${p.status==="Selesai"?`<button class="btn-batal-selesai" onclick="batalSelesai(
 ${p.status==="Baru"?`<button class="btn-selesai" ${!sudah?"disabled":""} onclick="selesaiPesanan('${p.nota}')">✅ Selesai</button>`:""}
 </div></div>`;
 }).join("")||`<div class="kosong">${tabAktif==="masuk"?"Tidak ada pesanan masuk":"Tidak ada pesanan selesai di tanggal ini"}</div>`;
-}
-function hargaItem(namaLengkap){
+};
+const hargaItem=namaLengkap=>{
 if(hargaMenu[namaLengkap])return hargaMenu[namaLengkap];
 const menu=semuaMenuManual
 .filter(m=>namaLengkap.startsWith(m.nama+" "))
@@ -700,7 +707,8 @@ if(ketemu&&!sisa)return total||Number(menu.harga||0);
 const sub=semuaVarian.find(v=>Number(v.harga)>0&&
 namaLengkap.startsWith(v.menu+" ")&&namaLengkap.endsWith(" "+v.pilihan));
 return sub?Number(sub.harga):0;
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 async function cetakNota(nota){
 const p=cariNota(nota);
 if(!p)return;
@@ -812,7 +820,7 @@ a.href=c.toDataURL("image/jpeg",0.95);
 a.click();
 }
 let bayarNota=null,bayarTotalNilai=0,bayarUbahTunai=false;
-function bukaPembayaran(nota,ubahTunai){
+const bukaPembayaran=(nota,ubahTunai)=>{
 const p=cariNota(nota);
 if(!p)return;
 bayarNota=nota;bayarUbahTunai=ubahTunai===true;
@@ -825,16 +833,17 @@ el("uangCepat").innerHTML=[bayarTotalNilai,20000,50000,100000]
 hitungKembalian();
 tampil("modalBayar",true);
 setTimeout(()=>el("bayarNominal").focus(),50);
-}
+};
 const isiNominal=v=>{el("bayarNominal").value=v;hitungKembalian()};
-function hitungKembalian(){
+const hitungKembalian=()=>{
 const nominal=Number(el("bayarNominal").value||0),kembali=nominal-bayarTotalNilai;
 el("bayarKembali").textContent=kembali>=0?rp(kembali):"Kurang "+rp(-kembali);
 el("bayarKembali").classList.toggle("kurang",kembali<0);
 el("bayarSimpan").disabled=kembali<0||!nominal;
-}
+};
 el("bayarNominal").addEventListener("input",hitungKembalian);
 const tutupPembayaran=()=>{tampil("modalBayar");bayarNota=null;bayarUbahTunai=false};
+// Tetap function: dipanggil dari onclick di HTML
 async function simpanPembayaran(){
 if(!bayarNota)return;
 const nota=bayarNota,ubahTunai=bayarUbahTunai;
@@ -845,6 +854,7 @@ bayar(nota,"Sudah Bayar");
 }
 const post=async data=>{await kirim(data);muat()};
 const ubah=(nota,status)=>post({action:"ubahStatus",nota,status});
+// Tetap function: dipanggil dari onclick di HTML
 async function selesaiPesanan(nota){
 if(await tanya("Apakah anda akan menyelesaikan pesanan ini?",
 {ikon:"✅",judul:"Selesaikan Pesanan",oke:"Ya",batal:"Tidak"}))
