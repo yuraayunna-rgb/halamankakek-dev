@@ -39,17 +39,18 @@ let notaQrisTampil = null, totalQrisTampil = null, timerTerima = null;
 siapkanSentuh({});
 
 // Tiket tampil: login PIN layar kasir sekali, berlaku 7 hari di perangkat ini
-function tiketTampil(){
+const tiketTampil = () => {
   try{
     const t = JSON.parse(localStorage.getItem("tiketTampilHK") || "null");
     if(t && t.tiket && Date.now() < Number(t.kedaluwarsa)) return t.tiket;
   }catch(e){}
   return "";
-}
-function segarkanTombolLayar(){
+};
+const segarkanTombolLayar = () => {
   el("btnLayarQris").style.display =
     (tiketTampil() || tiketAktif()) ? "none" : "block";
-}
+};
+// Tetap function: dipanggil dari onclick di HTML
 async function loginLayarQris(){
   const pin = await mintaPassword("PIN layar kasir untuk mengaktifkan layar QRIS");
   if(pin === null) return;
@@ -67,7 +68,7 @@ async function loginLayarQris(){
 
 // Poster QRIS dari bersama.js, sama persis dengan popup kasir.
 // Nama pelanggan di atas poster, nominal dan nota sudah di dalam poster.
-async function tampilQris(p){
+const tampilQris = async p => {
   if(notaQrisTampil === p.nota && totalQrisTampil === Number(p.total)) return;
   notaQrisTampil = p.nota;
   totalQrisTampil = Number(p.total);
@@ -89,8 +90,8 @@ async function tampilQris(p){
     el("qrIndex").innerHTML = "";
     new QRCode(el("qrIndex"), {text:qrisDinamis(p.total), width:300, height:300, correctLevel:QRCode.CorrectLevel.M});
   }
-}
-function tampilTerima(){
+};
+const tampilTerima = () => {
   notaQrisTampil = null;
   totalQrisTampil = null;
   el("kotakQrisIsi").innerHTML = `
@@ -100,13 +101,13 @@ function tampilTerima(){
   el("popupQris").style.display = "flex";
   clearTimeout(timerTerima);
   timerTerima = setTimeout(() => el("popupQris").style.display = "none", 4000);
-}
-function sembunyiQris(){
+};
+const sembunyiQris = () => {
   notaQrisTampil = null;
   totalQrisTampil = null;
   el("popupQris").style.display = "none";
-}
-async function cekQris(){
+};
+const cekQris = async () => {
   segarkanTombolLayar();
   const tiket = tiketTampil() || tiketAktif();
   if(!tiket) return;
@@ -123,7 +124,7 @@ async function cekQris(){
       p.status === "Baru" && isQris(p) && p.bayar === "Belum Bayar");
     if(menunggu.length) tampilQris(menunggu[menunggu.length - 1]);
   }catch(e){}
-}
+};
 
 // Menu etalase dari bersama.js
 muatEtalase();
@@ -133,13 +134,13 @@ setInterval(muatEtalase, 30000);
 </script>
 <script>
 // Animasi penarik perhatian: jalan setelah 30 detik tanpa sentuhan
-(function(){
+(() => {
   let timer;
-  function reset(){
+  const reset = () => {
     document.body.classList.remove("diam");
     clearTimeout(timer);
     timer = setTimeout(() => document.body.classList.add("diam"), 30000);
-  }
+  };
   ["pointerdown","touchstart","keydown","wheel"].forEach(e =>
     document.addEventListener(e, reset, {passive:true}));
   reset();
