@@ -548,6 +548,10 @@ function pasangPenandaDev(){
   if(document.querySelector(".penandaDev")) return;
   if(!document.title.startsWith("[DEV]"))
     document.title = "[DEV] " + document.title;
+  const ikon = document.createElement("link");
+  ikon.rel = "icon";
+  ikon.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23b3261e'/%3E%3Ctext x='50' y='62' font-size='34' font-weight='700' font-family='sans-serif' fill='white' text-anchor='middle'%3EDEV%3C/text%3E%3C/svg%3E";
+  document.head.appendChild(ikon);
   const penanda = document.createElement("div");
   penanda.className = "penandaDev no-print";
   penanda.textContent = "DEV";
