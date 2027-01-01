@@ -117,15 +117,13 @@ function pasangSamaran(input){
     }
   });
 }
-function nilaiSamaran(input){
-  const data = samaranPin.get(input);
-  return data ? data.nilai : input.value;
-}
-function kosongkanSamaran(input){
+const nilaiSamaran = input =>
+  samaranPin.get(input)?.nilai ?? input.value;
+const kosongkanSamaran = input => {
   const data = samaranPin.get(input);
   if(data) data.nilai = "";
   input.value = "";
-}
+};
 
 // ===== Cek PIN dan modal password =====
 let pesanPinTerakhir = "";
