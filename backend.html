@@ -83,12 +83,13 @@ const tutupSemuaForm = () => {
 };
 
 const DAFTAR_IKON = ["🍽️","☕","🍵","🧋","🥤","🧃","🍹","🥛","🍔","🍟","🍕","🌭","🥪","🌮","🍜","🍝","🍚","🍛","🍗","🍖","🥩","🍳","🥞","🧇","🍰","🍩","🍪","🍦","🍧","🍮","🍫","🍿","🥜","🍎","🍌","🍓","🍋","🥑","🌶️","🧀","🥚","🍞","🥐","⭐","🔥","✨","❤️","👑","🎉","🌿","🏠"];
+// Kelompok 16: id, nilai, dan ikon di-escape sebelum masuk innerHTML
 const htmlPilihIkon = (id, nilai) => {
   const daftar = DAFTAR_IKON.includes(nilai) ? DAFTAR_IKON : [nilai, ...DAFTAR_IKON];
-  return `<input type="hidden" id="${id}" value="${nilai}">
+  return `<input type="hidden" id="${amanTeks(id)}" value="${amanTeks(nilai)}">
   <div class="pilih-ikon">${daftar.map(ikon =>
     `<button type="button" class="ikon-pilih ${ikon === nilai ? "terpilih" : ""}"
-      onclick="pilihIkon('${id}','${ikon}',this)">${ikon}</button>`).join("")}</div>`;
+      onclick="pilihIkon('${kutipJs(id)}','${kutipJs(ikon)}',this)">${amanTeks(ikon)}</button>`).join("")}</div>`;
 };
 // Tetap function: dipanggil dari onclick di HTML
 function pilihIkon(id, ikon, btn){
@@ -98,11 +99,11 @@ function pilihIkon(id, ikon, btn){
 }
 const DAFTAR_IKON_BADGE = ["🔥","⭐","✨","❤️","👑","🎉","🌿","🏠","🍽️","☕","🧋","🍔"];
 const htmlPilihIkonBadge = idInput =>
-  `<div class="pilih-ikon" data-badge-untuk="${idInput}">${DAFTAR_IKON_BADGE.map(ikon =>
-    `<button type="button" class="ikon-pilih" data-ikon="${ikon}"
-      onclick="pilihIkonBadge('${idInput}','${ikon}',this)">${ikon}</button>`).join("")}
+  `<div class="pilih-ikon" data-badge-untuk="${amanTeks(idInput)}">${DAFTAR_IKON_BADGE.map(ikon =>
+    `<button type="button" class="ikon-pilih" data-ikon="${amanTeks(ikon)}"
+      onclick="pilihIkonBadge('${kutipJs(idInput)}','${kutipJs(ikon)}',this)">${amanTeks(ikon)}</button>`).join("")}
     <button type="button" class="ikon-pilih" title="Tanpa ikon"
-      onclick="hapusIkonBadge('${idInput}',this)">✕</button></div>`;
+      onclick="hapusIkonBadge('${kutipJs(idInput)}',this)">✕</button></div>`;
 const teksBadgeTanpaIkon = teks =>
   teks.replace(/^(\p{Extended_Pictographic}️?\s*)+/u, "");
 const tandaiIkonBadge = idInput => {
@@ -154,7 +155,7 @@ const muat = async () => {
   semuaMenu = data.menu; semuaKategori = data.kategori; semuaVarian = data.varian || [];
   menuBestSeller = data.bestSeller || [];
   el("menuKategori").innerHTML =
-    semuaKategori.map(k => `<option>${k.nama}</option>`).join("");
+    semuaKategori.map(k => `<option>${amanTeks(k.nama)}</option>`).join("");
   render();
 };
 const varianMenu = m => semuaVarian
@@ -168,18 +169,18 @@ const render = () => {
       ${semuaKategori.map(k => {
         const items = semuaMenu.filter(m => m.kategori === k.nama);
         const habis = items.filter(m => !isAktifMenu(m)).length;
-        return `<div class="kat" onclick="katAktif='${k.nama}';subTerbuka=null;editSub=null;editMenu=null;formSubTerbuka=null;render()">
-          <div class="ikon">${k.ikon}</div>
-          <div class="teks"><b>${k.nama}</b>
+        return `<div class="kat" onclick="katAktif='${kutipJs(k.nama)}';subTerbuka=null;editSub=null;editMenu=null;formSubTerbuka=null;render()">
+          <div class="ikon">${amanTeks(k.ikon)}</div>
+          <div class="teks"><b>${amanTeks(k.nama)}</b>
           <small>${items.length} menu${habis ? " · " + habis + " habis" : ""}</small></div>
           <div class="aksi-kat">
-            <button class="btn-sub" onclick="event.stopPropagation();bukaEditKategori('${k.nama}')">✏️ Edit</button>
-            <button class="hapus-kat" onclick="event.stopPropagation();hapusKategori('${k.nama}')">🗑️ Hapus</button>
+            <button class="btn-sub" onclick="event.stopPropagation();bukaEditKategori('${kutipJs(k.nama)}')">✏️ Edit</button>
+            <button class="hapus-kat" onclick="event.stopPropagation();hapusKategori('${kutipJs(k.nama)}')">🗑️ Hapus</button>
           </div>
           <div class="panah">›</div></div>
           ${editKategori === k.nama ? `<div class="panel-edit-kat">
             <label>Nama kategori</label>
-            <input id="editKatNama" value="${k.nama}">
+            <input id="editKatNama" value="${amanTeks(k.nama)}">
             <label>Ikon</label>
             ${htmlPilihIkon("editKatIkon", k.ikon)}
             <button class="btn" onclick="simpanEditKategori()">Simpan Edit</button>
@@ -198,9 +199,9 @@ const render = () => {
       const terbuka = subTerbuka === i;
       const editTerbuka = editMenu === i;
       return `<div class="item ${aktif ? "" : "habis"}">
-        <div class="ikon">${m.ikon}</div>
-        <div class="info"><b>${m.nama}</b>${badgeBestSeller(menuBestSeller, m, "badge-best")}${aktif ? "" : '<span class="label-habis">HABIS</span>'}<br>
-        <small>${m.kategori} · ${teksHarga(m, subs)}</small></div>
+        <div class="ikon">${amanTeks(m.ikon)}</div>
+        <div class="info"><b>${amanTeks(m.nama)}</b>${badgeBestSeller(menuBestSeller, m, "badge-best")}${aktif ? "" : '<span class="label-habis">HABIS</span>'}<br>
+        <small>${amanTeks(m.kategori)} · ${teksHarga(m, subs)}</small></div>
         <div class="aksi">
           <button class="switch ${aktif ? "on" : "off"}" onclick="ubahAktif(${i})" title="${aktif ? "Tersedia" : "Habis"}"></button>
           <button class="btn-sub" onclick="toggleSub(${i})">Sub (${subs.length}) ${terbuka ? "▴" : "▾"}</button>
@@ -216,19 +217,19 @@ const render = () => {
 const panelEditMenu = (m, i) => `<div class="panel-sub">
     <div class="form-sub" style="margin-top:0">
       <label>Nama menu</label>
-      <input id="editMenuNama${i}" value="${m.nama}">
+      <input id="editMenuNama${i}" value="${amanTeks(m.nama)}">
       <label>Harga (kalau tanpa sub)</label>
-      <input id="editMenuHarga${i}" type="number" value="${m.harga || ""}" placeholder="Kosongkan kalau pakai sub">
+      <input id="editMenuHarga${i}" type="number" value="${amanTeks(m.harga || "")}" placeholder="Kosongkan kalau pakai sub">
       <label>Ikon</label>
       ${htmlPilihIkon("editMenuIkon" + i, m.ikon)}
       <label>Kategori</label>
       <select id="editMenuKategori${i}">
-        ${semuaKategori.map(k => `<option ${k.nama === m.kategori ? "selected" : ""}>${k.nama}</option>`).join("")}
+        ${semuaKategori.map(k => `<option ${k.nama === m.kategori ? "selected" : ""}>${amanTeks(k.nama)}</option>`).join("")}
       </select>
       <label>Deskripsi</label>
-      <input id="editMenuDesc${i}" value="${m.desc || ""}">
+      <input id="editMenuDesc${i}" value="${amanTeks(m.desc || "")}">
       <label>Badge (boleh kosong)</label>
-      <input id="editMenuBadge${i}" value="${m.badge || ""}" oninput="segarkanIkonBadge('editMenuBadge${i}')">
+      <input id="editMenuBadge${i}" value="${amanTeks(m.badge || "")}" oninput="segarkanIkonBadge('editMenuBadge${i}')">
       ${htmlPilihIkonBadge("editMenuBadge" + i)}
       <button class="btn" onclick="simpanEditMenu(${i})">Simpan Edit</button>
       <button class="hapus" onclick="editMenu=null;render()" style="width:100%;margin-top:6px">Batal</button>
@@ -238,9 +239,9 @@ const panelSub = (m, i, subs) => `<div class="panel-sub">
     ${subs.map(({v, i:vi}) => {
       const aktif = isAktifMenu(v);
       return `<div class="sub-item ${aktif ? "" : "habis"}">
-        <div class="info"><span class="grup">${v.grup.toUpperCase()}</span><b>${v.pilihan}</b>
+        <div class="info"><span class="grup">${amanTeks(String(v.grup).toUpperCase())}</span><b>${amanTeks(v.pilihan)}</b>
         ${editSub === vi
-          ? `<br><input id="editHarga${vi}" type="number" value="${v.harga}" style="width:110px;padding:7px 9px;margin:6px 0 2px">
+          ? `<br><input id="editHarga${vi}" type="number" value="${amanTeks(v.harga)}" style="width:110px;padding:7px 9px;margin:6px 0 2px">
              <button class="btn-sub" onclick="simpanHargaVarian(${vi})">Simpan</button>
              <button class="hapus" onclick="editSub=null;render()">Batal</button>`
           : (v.harga > 0 ? `<br><small>${rp(v.harga)}</small>` : "")}</div>
