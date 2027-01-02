@@ -43,9 +43,7 @@
     <div id="rincian"></div>
   </div>
   <div class="kartu no-print" id="kartuLabaTotal" style="margin-bottom:14px">
-    <h2>💰 Laba Total</h2>
-    <p style="font-size:22px;margin:8px 0"><b id="saldoLabaTotal">Rp0</b></p>
-    <h3 style="margin:14px 0 0;cursor:pointer" onclick="toggleIsiLabaTotal()">➕ Isi Laba Total</h3>
+    <h2 style="margin:0;cursor:pointer" onclick="toggleIsiLabaTotal()">➕ Isi Laba Total</h2>
     <div id="menuIsiLabaTotal" style="display:none;margin-top:14px">
       <label>Tanggal</label>
       <input type="date" id="labaTotalTanggal">
@@ -63,7 +61,7 @@
     <div id="rincianLabaTotal" style="margin-top:14px"></div>
   </div>
   <div class="kartu no-print" id="kartuCatatPengeluaran" style="margin-bottom:14px">
-    <h2 style="margin:0;cursor:pointer" onclick="toggleCatatPengeluaran()">➕ Catat Pengeluaran / Pinjaman</h2>
+    <h2 style="margin:0;cursor:pointer" onclick="toggleCatatPengeluaran()">➕ Catat Pengeluaran</h2>
     <div id="menuCatatPengeluaran" style="display:none;margin-top:14px">
       <label>Tanggal</label>
       <input type="date" id="keluarTanggal">
@@ -72,12 +70,10 @@
         <option>Gaji Karyawan</option>
         <option>Operasional</option>
         <option>Pembelian Bahan Baku</option>
-        <option>Pinjaman</option>
-        <option>Pembayaran Piutang</option>
         <option>Lainnya</option>
       </select>
       <label>Keterangan</label>
-      <input id="keluarKeterangan" placeholder="Contoh: Gaji Budi, beli kopi 5 kg, pinjam dari ...">
+      <input id="keluarKeterangan" placeholder="Contoh: Gaji Budi, beli kopi 5 kg">
       <label>Jumlah (Rp)</label>
       <input id="keluarJumlah" type="number" inputmode="numeric" placeholder="Contoh: 150000">
       <button class="btn" id="btnSimpanKeluar" onclick="simpanPengeluaran()">Simpan</button>
@@ -86,10 +82,6 @@
   <div class="kartu" style="margin-bottom:14px">
     <h2>💸 Rincian Pengeluaran</h2>
     <div id="rincianPengeluaran"></div>
-  </div>
-  <div class="kartu" style="margin-bottom:14px">
-    <h2>🤝 Rincian Piutang</h2>
-    <div id="rincianPiutang"></div>
   </div>
   <button class="btn no-print" id="btnCetak" onclick="window.print()">🖨️ Cetak PDF</button>
 
@@ -110,7 +102,8 @@
 let dataTerakhir = [];
 let pengeluaranTerakhir = [];
 let isianLabaTotal = [];
-let piutangServer = null;
+let saldoLabaTotal = 0;
+const MODAL_HARIAN = 200000;
 let idEditPengeluaran = null;
 let pollingMuat = null, tandaLaporan = "";
 
@@ -157,8 +150,9 @@ async function muatLabaTotal(){
   }catch(e){}
 }
 function renderLabaTotal(){
-  const saldo = isianLabaTotal.reduce((t,p) => t - Number(p.jumlah || 0), 0);
-  el("saldoLabaTotal").textContent = rp(saldo);
+  saldoLabaTotal = isianLabaTotal.reduce((t,p) => t - Number(p.jumlah || 0), 0);
+  const kotak = el("saldoLabaTotal");
+  if(kotak) kotak.textContent = rp(saldoLabaTotal);
   const urut = [...isianLabaTotal]
     .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
   el("rincianLabaTotal").innerHTML = urut.length ? `
@@ -251,8 +245,7 @@ function gantiRentang(){
   render();
   segarkanMuat();
 }
-// Optimasi: hanya menarik rentang tanggal yang dipilih,
-// sisa piutang tetap total semua masa dari server.
+// Optimasi: hanya menarik rentang tanggal yang dipilih.
 // Kelompok 12: mengembalikan true kalau data berubah,
 // supaya jeda polling balik ke 15 detik, diam naik ke 60 detik
 const muat = async () => {
@@ -271,12 +264,11 @@ const muat = async () => {
       return false;
     }
     const tandaBaru = JSON.stringify(
-      [data.pesanan, dataKeluar.pengeluaran || [], dataKeluar.piutang]);
+      [data.pesanan, dataKeluar.pengeluaran || []]);
     const berubah = tandaBaru !== tandaLaporan;
     tandaLaporan = tandaBaru;
     dataTerakhir = data.pesanan;
     pengeluaranTerakhir = dataKeluar.pengeluaran || [];
-    piutangServer = typeof dataKeluar.piutang === "number" ? dataKeluar.piutang : null;
     el("info").textContent = dataTerakhir.length + " pesanan di periode ini";
     if(berubah) render();
     muatLabaTotal();
@@ -476,6 +468,7 @@ function render(){
   });
   const keluar = pengeluaranTerakhir.filter(p => {
     if(isIsianLabaTotal(p)) return false;
+    if(p.kategori === "Pinjaman" || p.kategori === "Pembayaran Piutang") return false;
     if(dari && p.tanggal < dari) return false;
     if(sampai && p.tanggal > sampai) return false;
     return true;
@@ -487,37 +480,23 @@ function render(){
   const total = lunas.reduce((t,p) => t + Number(p.total || 0), 0);
   const totalDiskon = lunas.reduce((t,p) => t + (diskonDari(p)?.potongan || 0), 0);
   const jmlDiskon = lunas.filter(p => diskonDari(p)).length;
-  const totalKeluar = keluar.reduce((t,p) =>
-    t + (p.kategori === "Pinjaman"
-      ? -Math.abs(Number(p.jumlah || 0))
-      : Number(p.jumlah || 0)), 0);
-  const laba = total - totalKeluar;
-  const totalKeluarBiasa = keluar
-    .filter(p => p.kategori !== "Pinjaman" && p.kategori !== "Pembayaran Piutang")
-    .reduce((t,p) => t + Number(p.jumlah || 0), 0);
-  const totalPinjaman = pengeluaranTerakhir
-    .filter(p => p.kategori === "Pinjaman")
-    .reduce((t,p) => t + Math.abs(Number(p.jumlah || 0)), 0);
-  const totalBayarPiutang = pengeluaranTerakhir
-    .filter(p => p.kategori === "Pembayaran Piutang")
-    .reduce((t,p) => t + Number(p.jumlah || 0), 0);
-  const piutang = piutangServer !== null
-    ? piutangServer
-    : Math.max(0, totalPinjaman - totalBayarPiutang);
+  const totalKeluarBiasa = keluar.reduce((t,p) => t + Number(p.jumlah || 0), 0);
+  const laba = total - totalKeluarBiasa;
   const qris = lunas.filter(isQris);
   const tunai = lunas.filter(p => !isQris(p));
   const jumlah = arr => arr.reduce((t,p) => t + Number(p.total || 0), 0);
   const rata = lunas.length ? Math.round(total / lunas.length) : 0;
   el("ringkasan").innerHTML = `
+    <div class="kotak utama"><small>LABA TOTAL</small><b id="saldoLabaTotal">${rp(saldoLabaTotal)}</b></div>
     <div class="kotak utama"><small>TOTAL PENJUALAN</small><b>${rp(total)}</b></div>
+    <div class="kotak"><small>MODAL HARIAN</small><b>${rp(MODAL_HARIAN)}</b></div>
     <div class="kotak"><small>TRANSAKSI</small><b>${lunas.length}</b></div>
     <div class="kotak"><small>TUNAI · ${tunai.length} TRANSAKSI</small><b>${rp(jumlah(tunai))}</b></div>
     <div class="kotak"><small>QRIS · ${qris.length} TRANSAKSI</small><b>${rp(jumlah(qris))}</b></div>
     <div class="kotak"><small>RATA-RATA PER TRANSAKSI</small><b>${rp(rata)}</b></div>
     <div class="kotak diskon"><small>TOTAL POTONGAN DISKON · ${jmlDiskon} TRANSAKSI</small><b>− ${rp(totalDiskon)}</b></div>
     <div class="kotak"><small>TOTAL PENGELUARAN</small><b>${rp(totalKeluarBiasa)}</b></div>
-    <div class="kotak utama"><small>SELISIH PENJUALAN − PENGELUARAN</small><b>${rp(laba)}</b></div>
-    <div class="kotak piutang"><small>PIUTANG</small><b>${rp(piutang)}</b></div>`;
+    <div class="kotak utama"><small>SELISIH PENJUALAN − PENGELUARAN</small><b>${rp(laba)}</b></div>`;
   renderGrafik(lunas);
   const menu = {};
   lunas.forEach(p => {
@@ -573,7 +552,6 @@ function render(){
       </tr>` : ""}
     </table>` : `<div class="kosong">Tidak ada penjualan di periode ini</div>`;
   const keluarUrut = [...keluar]
-    .filter(p => p.kategori !== "Pinjaman" && p.kategori !== "Pembayaran Piutang")
     .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
   el("rincianPengeluaran").innerHTML = keluarUrut.length ? `
     <table>
@@ -594,30 +572,6 @@ function render(){
         <td class="no-print"></td>
       </tr>
     </table>` : `<div class="kosong">Tidak ada pengeluaran di periode ini</div>`;
-  const piutangUrut = [...keluar]
-    .filter(p => p.kategori === "Pinjaman" || p.kategori === "Pembayaran Piutang")
-    .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
-  el("rincianPiutang").innerHTML = piutangUrut.length ? `
-    <table>
-      <tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jumlah</th><th class="no-print"></th></tr>
-      ${piutangUrut.map(p => `<tr>
-        <td style="white-space:nowrap">${labelTanggal(p.tanggal)}</td>
-        <td style="white-space:nowrap">${amanTeks(p.kategori)}</td>
-        <td>${amanTeks(p.keterangan)}</td>
-        <td style="white-space:nowrap">${p.kategori === "Pinjaman"
-          ? `<span class="barisPinjaman">+ ${rp(Math.abs(p.jumlah))}</span>`
-          : `<span class="barisDiskon">− ${rp(p.jumlah)}</span>`}</td>
-        <td class="no-print" style="white-space:nowrap">
-          <button class="btn-kecil" onclick="editPengeluaran('${kutipJs(p.id)}')">Edit</button>
-          <button class="btn-kecil btn-hapus" onclick="hapusPengeluaran('${kutipJs(p.id)}')">Hapus</button>
-        </td>
-      </tr>`).join("")}
-      <tr>
-        <td colspan="3" style="text-align:right"><b>Sisa Piutang</b></td>
-        <td style="white-space:nowrap"><b>${rp(piutang)}</b></td>
-        <td class="no-print"></td>
-      </tr>
-    </table>` : `<div class="kosong">Tidak ada piutang di periode ini</div>`;
 }
 </script>
 </body>
