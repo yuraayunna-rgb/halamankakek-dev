@@ -42,6 +42,26 @@
     <h2>🧾 Rincian Transaksi</h2>
     <div id="rincian"></div>
   </div>
+  <div class="kartu no-print" id="kartuLabaTotal" style="margin-bottom:14px">
+    <h2>💰 Laba Total</h2>
+    <p style="font-size:22px;margin:8px 0"><b id="saldoLabaTotal">Rp0</b></p>
+    <h3 style="margin:14px 0 0;cursor:pointer" onclick="toggleIsiLabaTotal()">➕ Isi Laba Total</h3>
+    <div id="menuIsiLabaTotal" style="display:none;margin-top:14px">
+      <label>Tanggal</label>
+      <input type="date" id="labaTotalTanggal">
+      <label>Jenis</label>
+      <select id="labaTotalJenis">
+        <option>Tambah</option>
+        <option>Kurang</option>
+      </select>
+      <label>Nominal (Rp)</label>
+      <input id="labaTotalNominal" type="number" inputmode="numeric" placeholder="Contoh: 1500000">
+      <label>Keterangan</label>
+      <input id="labaTotalKeterangan" placeholder="Contoh: Laba berjalan sebelum pencatatan">
+      <button class="btn" id="btnSimpanLabaTotal" onclick="simpanLabaTotal()">Simpan Laba Total</button>
+    </div>
+    <div id="rincianLabaTotal" style="margin-top:14px"></div>
+  </div>
   <div class="kartu no-print" id="kartuCatatPengeluaran" style="margin-bottom:14px">
     <h2 style="margin:0;cursor:pointer" onclick="toggleCatatPengeluaran()">➕ Catat Pengeluaran / Pinjaman</h2>
     <div id="menuCatatPengeluaran" style="display:none;margin-top:14px">
@@ -89,6 +109,7 @@
 <script>
 let dataTerakhir = [];
 let pengeluaranTerakhir = [];
+let isianLabaTotal = [];
 let piutangServer = null;
 let idEditPengeluaran = null;
 let pollingMuat = null, tandaLaporan = "";
@@ -101,6 +122,7 @@ const segarkanMuat = () => pollingMuat ? pollingMuat.segarkan() : muat();
 const bukaPanel = () => {
   el("panel").style.display = "block";
   el("keluarTanggal").value = tglStr(new Date());
+  el("labaTotalTanggal").value = tglStr(new Date());
   cepat("hari");
   // Kelompok 12: polling adaptif 15 sampai 60 detik,
   // berhenti saat tab sembunyi
@@ -113,6 +135,89 @@ gerbangAdmin(bukaPanel);
 function toggleCatatPengeluaran(){
   const menu = el("menuCatatPengeluaran");
   menu.style.display = menu.style.display === "none" ? "block" : "none";
+}
+// Tetap function: dipanggil dari onclick di HTML
+function toggleIsiLabaTotal(){
+  const menu = el("menuIsiLabaTotal");
+  menu.style.display = menu.style.display === "none" ? "block" : "none";
+}
+// Isian Laba Total disimpan sebagai pengeluaran kategori Lainnya
+// dengan penanda [Laba Total]. Tambah disimpan negatif,
+// Kurang disimpan positif.
+const isIsianLabaTotal = p =>
+  String(p.keterangan || "").startsWith("[Laba Total]");
+// Saldo Laba Total ditarik dari semua masa, tidak ikut filter laporan
+async function muatLabaTotal(){
+  try{
+    const tiket = encodeURIComponent(tiketAdmin());
+    const res = await fetch(API + "?action=pengeluaran&tiket=" + tiket);
+    const data = await res.json();
+    isianLabaTotal = (data.pengeluaran || []).filter(isIsianLabaTotal);
+    renderLabaTotal();
+  }catch(e){}
+}
+function renderLabaTotal(){
+  const saldo = isianLabaTotal.reduce((t,p) => t - Number(p.jumlah || 0), 0);
+  el("saldoLabaTotal").textContent = rp(saldo);
+  const urut = [...isianLabaTotal]
+    .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
+  el("rincianLabaTotal").innerHTML = urut.length ? `
+    <table>
+      <tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th><th></th></tr>
+      ${urut.map(p => `<tr>
+        <td style="white-space:nowrap">${labelTanggal(p.tanggal)}</td>
+        <td>${amanTeks(String(p.keterangan).replace("[Laba Total] ", ""))}</td>
+        <td style="white-space:nowrap"><b>${Number(p.jumlah) < 0 ? "+ " : "− "}${rp(Math.abs(p.jumlah))}</b></td>
+        <td style="white-space:nowrap">
+          <button class="btn-kecil btn-hapus" onclick="hapusLabaTotal('${kutipJs(p.id)}')">Hapus</button>
+        </td>
+      </tr>`).join("")}
+    </table>` : `<div class="kosong">Belum ada isian Laba Total</div>`;
+}
+async function simpanLabaTotal(){
+  const tanggal = el("labaTotalTanggal").value;
+  const jenis = el("labaTotalJenis").value;
+  const nominal = Number(el("labaTotalNominal").value || 0);
+  const keterangan = el("labaTotalKeterangan").value.trim();
+  if(!tanggal || nominal <= 0){
+    await popupGagal("Tanggal dan nominal wajib diisi");
+    return;
+  }
+  const btn = el("btnSimpanLabaTotal");
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+  const hasil = await kirim({
+    action: "tambahPengeluaran",
+    tanggal,
+    kategori: "Lainnya",
+    keterangan: "[Laba Total] " + (keterangan || jenis + " laba berjalan"),
+    jumlah: jenis === "Tambah" ? -nominal : nominal
+  });
+  btn.disabled = false;
+  btn.textContent = "Simpan Laba Total";
+  if(!hasil.ok){
+    await popupGagal(hasil.pesan || "Gagal menyimpan, coba lagi");
+    return;
+  }
+  el("labaTotalTanggal").value = tglStr(new Date());
+  el("labaTotalNominal").value = "";
+  el("labaTotalKeterangan").value = "";
+  el("menuIsiLabaTotal").style.display = "none";
+  segarkanMuat(); muatLabaTotal();
+  await popupTersimpan("Laba Total berhasil diisi.");
+}
+async function hapusLabaTotal(id){
+  const p = isianLabaTotal.find(x => x.id === id);
+  if(!p) return;
+  if(!await tanya("Hapus isian Laba Total " + rp(Math.abs(p.jumlah)) + "?",
+    {ikon:"🗑️", judul:"Hapus Isian Laba Total", oke:"Hapus", bahaya:true})) return;
+  const hasil = await kirim({ action: "hapusPengeluaran", id });
+  if(!hasil.ok){
+    await popupGagal(hasil.pesan || "Gagal menghapus, coba lagi", "Gagal Menghapus");
+    return;
+  }
+  segarkanMuat(); muatLabaTotal();
+  await popupTerhapus("Isian Laba Total berhasil dihapus.");
 }
 function cepat(jenis){
   const kini = new Date();
@@ -174,6 +279,7 @@ const muat = async () => {
     piutangServer = typeof dataKeluar.piutang === "number" ? dataKeluar.piutang : null;
     el("info").textContent = dataTerakhir.length + " pesanan di periode ini";
     if(berubah) render();
+    muatLabaTotal();
     return berubah;
   }catch(e){ return false; }
 };
@@ -202,7 +308,7 @@ async function hapusPengeluaran(id){
     await popupGagal(hasil.pesan || "Gagal menghapus, coba lagi", "Gagal Menghapus");
     return;
   }
-  segarkanMuat();
+  segarkanMuat(); muatLabaTotal();
   await popupTerhapus("Catatan " + p.kategori + " " + rp(Math.abs(p.jumlah)) + " berhasil dihapus.");
 }
 async function simpanPengeluaran(){
@@ -236,7 +342,7 @@ async function simpanPengeluaran(){
   el("keluarJumlah").value = "";
   btn.textContent = "Simpan";
   el("menuCatatPengeluaran").style.display = "none";
-  segarkanMuat();
+  segarkanMuat(); muatLabaTotal();
   await popupTersimpan(sedangEdit ? "Perubahan berhasil disimpan." : "Catatan berhasil disimpan.");
 }
 const renderGrafik = lunas => {
@@ -369,6 +475,7 @@ function render(){
     return true;
   });
   const keluar = pengeluaranTerakhir.filter(p => {
+    if(isIsianLabaTotal(p)) return false;
     if(dari && p.tanggal < dari) return false;
     if(sampai && p.tanggal > sampai) return false;
     return true;
