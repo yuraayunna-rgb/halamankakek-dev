@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Halaman Kakek</title>
+<style>
+body{font-family:sans-serif;background:#f4f1ec;color:#2f3a2a;padding:20px;max-width:760px;margin:0 auto}
+h1{font-size:22px}h2{font-size:17px;margin-top:28px}
+.baris{padding:7px 10px;border-radius:8px;margin:4px 0;background:#fff;font-size:14px}
+.lulus{border-left:5px solid #5f7355}
+.gagal{border-left:5px solid #c0392b;color:#8e2418}
+.ringkasan{font-weight:700;font-size:16px}
+button{background:#5f7355;color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>🧪 Uji Halaman Kakek</h1>
+<p>Pemeriksa statis dan uji fungsi murni. Jalankan di DEV sesudah tiap file disimpan.</p>
+<button onclick="jalankan()">Jalankan Ulang</button>
+<p class="ringkasan" id="ringkasan">Memuat...</p>
+<h2>13 · Pemeriksa Statis</h2>
+<div id="hasilStatis"></div>
+<h2>14 · Uji Fungsi Murni</h2>
+<div id="hasilMurni"></div>
+
+<script src="bersama.js"></script>
+<script>
+// Sesuaikan nama file LayarQR di baris ini kalau beda
+const FILE_HALAMAN = ["index.html", "layarqr.html", "admin.html",
+  "backend.html", "kasir.html", "laporan.html"];
+const FILE_RUJUKAN = ["bersama.js", "gaya.css", "logo.png", "qris.png"];
+const BAWAAN = new Set(["location", "window", "document", "event", "console",
+  "setTimeout", "setInterval", "clearTimeout", "clearInterval", "fetch",
+  "alert", "confirm", "prompt", "Number", "String", "Boolean", "Array",
+  "Object", "JSON", "Math", "Date", "Promise", "Set", "Map", "RegExp",
+  "parseInt", "parseFloat", "isNaN", "encodeURIComponent", "CSS"]);
+
+let jmlLulus = 0, jmlGagal = 0;
+const catat = (wadah, lulus, teks) => {
+  lulus ? jmlLulus++ : jmlGagal++;
+  const div = document.createElement("div");
+  div.className = "baris " + (lulus ? "lulus" : "gagal");
+  div.textContent = (lulus ? "✅ " : "❌ ") + teks;
+  el(wadah).appendChild(div);
+};
+
+const ambilTeks = async nama => {
+  const res = await fetch(nama + "?uji=" + Date.now());
+  if(!res.ok) throw new Error(res.status);
+  return res.text();
+};
+const scriptInline = html =>
+  [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(m => m[1]);
+const namaDideklarasikan = kode => {
+  const nama = new Set();
+  for(const m of kode.matchAll(
+    /(?:^|\n)\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/g)) nama.add(m[1]);
+  for(const m of kode.matchAll(
+    /(?:^|\n)\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g)) nama.add(m[1]);
+  return nama;
+};
+const handlerDi = teks =>
+  [...teks.matchAll(/\bon(?:click|change|input|submit)="([^"]*)"/g)]
+    .map(m => m[1]);
+const panggilanDi = handler =>
+  [...handler.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g)]
+    .map(m => m[1])
+    .filter(n => !BAWAAN.has(n));
+const idDi = teks => {
+  const tetap = new Set(), awalan = [];
+  for(const m of teks.matchAll(/\bid="([^"$]+)"/g)) tetap.add(m[1]);
+  for(const m of teks.matchAll(/\bid="([^"$]*)\$\{/g)) awalan.push(m[1]);
+  for(const m of teks.matchAll(/\.id\s*=\s*"([^"]+)"/g)) tetap.add(m[1]);
+  return { tetap, awalan };
+};
+
+const periksaStatis = async () => {
+  let bersama = "";
+  try{ bersama = await ambilTeks("bersama.js"); }
+  catch(e){ catat("hasilStatis", false, "bersama.js tidak bisa dibaca"); return; }
+  const namaBersama = namaDideklarasikan(bersama);
+  const idBersama = idDi(bersama);
+
+  for(const nama of FILE_RUJUKAN){
+    try{
+      const res = await fetch(nama + "?uji=" + Date.now(), {method:"HEAD"});
+      catat("hasilStatis", res.ok, "File rujukan ada: " + nama);
+    }catch(e){ catat("hasilStatis", false, "File rujukan ada: " + nama); }
+  }
+
+  for(const file of FILE_HALAMAN){
+    let html;
+    try{ html = await ambilTeks(file); }
+    catch(e){
+      catat("hasilStatis", false, file + " tidak bisa dibaca, nama file benar?");
+      continue;
+    }
+    const inline = scriptInline(html);
+    const gabungan = bersama + "\n" + inline.join("\n");
+
+    // Sintaks dan tabrakan nama: const/let dobel antara bersama dan
+    // halaman akan melempar SyntaxError saat digabung dalam satu lingkup
+    try{
+      new Function(gabungan);
+      catat("hasilStatis", true, file + ": sintaks sah, tidak ada tabrakan nama");
+    }catch(e){
+      catat("hasilStatis", false, file + ": " + e.message);
+    }
+
+    const namaHalaman = namaDideklarasikan(inline.join("\n"));
+    const dikenal = new Set([...namaBersama, ...namaHalaman]);
+    const handler = [...handlerDi(html), ...handlerDi(inline.join("\n"))];
+    const hilang = [...new Set(handler.flatMap(panggilanDi))]
+      .filter(n => !dikenal.has(n));
+    catat("hasilStatis", !hilang.length,
+      file + ": semua handler menunjuk fungsi yang ada" +
+      (hilang.length ? ", hilang: " + hilang.join(", ") : ""));
+
+    const idHalaman = idDi(html + inline.join("\n"));
+    const idTetap = new Set([...idBersama.tetap, ...idHalaman.tetap]);
+    const idAwalan = [...idBersama.awalan, ...idHalaman.awalan];
+    const rujukan = [...inline.join("\n").matchAll(/\bel\("([^"]+)"(\s*\+)?/g)];
+    const idHilang = [...new Set(rujukan
+      .filter(m => m[2]
+        ? !idAwalan.some(a => a.startsWith(m[1]) || m[1].startsWith(a))
+        : !idTetap.has(m[1]) && !idAwalan.includes(m[1]))
+      .map(m => m[1]))];
+    catat("hasilStatis", !idHilang.length,
+      file + ": semua el() menunjuk id yang ada" +
+      (idHilang.length ? ", hilang: " + idHilang.join(", ") : ""));
+  }
+};
+
+const sama = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const ujiMurni = () => {
+  const t = (teks, hasil, harap) =>
+    catat("hasilMurni", sama(hasil, harap),
+      teks + " = " + JSON.stringify(harap) +
+      (sama(hasil, harap) ? "" : ", dapat " + JSON.stringify(hasil)));
+
+  t("rp(15000)", rp(15000), "Rp15.000");
+  t("rp(0)", rp(0), "Rp0");
+  t("rpSingkat(1500)", rpSingkat(1500), "Rp2rb");
+  t("rpSingkat(1500000)", rpSingkat(1500000), "Rp1,5jt");
+  t("tglStr", tglStr(new Date(2027, 0, 2)), "2027-01-02");
+  t("formatTanggal", formatTanggal("2027-01-02"), "2 Januari 2027");
+  t("pisahItem x3", pisahItem("Kopi Susu x3"), {nama:"Kopi Susu", qty:3});
+  t("pisahItem tanpa x", pisahItem("Kopi Susu"), {nama:"Kopi Susu", qty:1});
+  t("pisahCatatan per item",
+    pisahCatatan({pesanan:"Kopi Susu x1, Mie x1",
+      catatan:"Kopi Susu: less sugar | tanpa sambal"}),
+    {catatanPerItem:{"Kopi Susu":"less sugar"}, catatanSisa:["tanpa sambal"]});
+  t("pisahCatatan diskon dilewati",
+    pisahCatatan({pesanan:"Kopi x1", catatan:"Diskon 10%: −Rp1.000 dari Rp10.000"}),
+    {catatanPerItem:{}, catatanSisa:[]});
+  t("diskonDari", diskonDari({catatan:"Diskon 10%: −Rp1.000 dari Rp10.000"}),
+    {persen:10, potongan:1000, subtotal:10000});
+  t("diskonDari kosong", diskonDari({catatan:""}), null);
+  t("hargaMinMax dua grup", hargaMinMax([
+      {grup:"Suhu", harga:10000}, {grup:"Suhu", harga:12000},
+      {grup:"Ukuran", harga:0}, {grup:"Ukuran", harga:3000}]),
+    {min:10000, max:15000});
+  t("hargaMinMax kosong", hargaMinMax([]), null);
+  t("isAktifMenu TRUE", isAktifMenu({aktif:"TRUE"}), true);
+  t("isAktifMenu undefined", isAktifMenu({}), true);
+  t("isAktifMenu false", isAktifMenu({aktif:false}), false);
+  t("cocokVarian", cocokVarian(
+    {kategori:"Kopi", menu:"Susu"}, {kategori:"Kopi", nama:"Susu"}), true);
+  t("tanggalDari dari waktu",
+    tanggalDari({waktu:"2027-01-02T10:00:00"}), "2027-01-02");
+
+  // QRIS: nominal tersisip, penanda dinamis, CRC cocok dihitung ulang
+  const q = qrisDinamis(15000);
+  t("qrisDinamis penanda dinamis", q.includes("010212"), true);
+  t("qrisDinamis nominal tersisip", q.includes("5405150005802ID"), true);
+  t("qrisDinamis CRC sah", q.slice(-4), crc16(q.slice(0, -4)));
+  t("qrisDinamis stabil", qrisDinamis(15000), q);
+  t("isQris", isQris({metode:"QRIS"}), true);
+  t("isQris tunai", isQris({metode:"Tunai"}), false);
+};
+
+const jalankan = async () => {
+  jmlLulus = 0; jmlGagal = 0;
+  el("hasilStatis").innerHTML = "";
+  el("hasilMurni").innerHTML = "";
+  el("ringkasan").textContent = "Menjalankan...";
+  await periksaStatis();
+  ujiMurni();
+  el("ringkasan").textContent =
+    jmlGagal ? "❌ " + jmlGagal + " gagal, " + jmlLulus + " lulus"
+             : "✅ Semua " + jmlLulus + " pemeriksaan lulus";
+};
+jalankan();
+</script>
+</body>
+</html>
