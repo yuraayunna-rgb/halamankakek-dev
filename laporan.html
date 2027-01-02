@@ -122,6 +122,7 @@ let isianLabaTotal = [];
 let saldoLabaTotal = 0;
 const MODAL_HARIAN = 200000;
 let idEditPengeluaran = null;
+let idEditLabaTotal = null;
 let pollingMuat = null, tandaLaporan = "";
 
 // Popup sentuh dari bersama.js
@@ -233,6 +234,7 @@ function renderLabaTotal(){
         <td>${amanTeks(String(p.keterangan).replace(/^\[Laba Total [+-]\] /, ""))}</td>
         <td style="white-space:nowrap"><b>${nilaiIsian(p) < 0 ? "− " : "+ "}${rp(Math.abs(p.jumlah))}</b></td>
         <td style="white-space:nowrap">
+          <button class="btn-kecil" onclick="editLabaTotal('${kutipJs(p.id)}')">Edit</button>
           <button class="btn-kecil btn-hapus" onclick="hapusLabaTotal('${kutipJs(p.id)}')">Hapus</button>
         </td>
       </tr>`).join("")}
@@ -244,6 +246,21 @@ function renderLabaTotal(){
       Saldo <b>${rp(saldoLabaTotal)}</b>
     </div>`;
 }
+// Tetap function: dipanggil dari onclick di HTML
+function editLabaTotal(id){
+  const p = isianLabaTotal.find(x => x.id === id);
+  if(!p) return;
+  idEditLabaTotal = id;
+  el("labaTotalTanggal").value = p.tanggal;
+  el("labaTotalJenis").value =
+    String(p.keterangan || "").startsWith("[Laba Total -]") ? "Kurang" : "Tambah";
+  el("labaTotalNominal").value = Math.abs(Number(p.jumlah || 0));
+  el("labaTotalKeterangan").value =
+    String(p.keterangan || "").replace(/^\[Laba Total [+-]\] /, "");
+  el("btnSimpanLabaTotal").textContent = "Simpan Perubahan";
+  el("menuIsiLabaTotal").style.display = "block";
+  el("kartuLabaTotal").scrollIntoView({behavior:"smooth"});
+}
 async function simpanLabaTotal(){
   const tanggal = el("labaTotalTanggal").value;
   const jenis = el("labaTotalJenis").value;
@@ -253,11 +270,13 @@ async function simpanLabaTotal(){
     await popupGagal("Tanggal dan nominal wajib diisi");
     return;
   }
+  const sedangEdit = !!idEditLabaTotal;
   const btn = el("btnSimpanLabaTotal");
   btn.disabled = true;
   btn.textContent = "Menyimpan...";
   const hasil = await kirim({
-    action: "tambahPengeluaran",
+    action: idEditLabaTotal ? "ubahPengeluaran" : "tambahPengeluaran",
+    id: idEditLabaTotal,
     tanggal,
     kategori: "Lainnya",
     keterangan: "[Laba Total " + (jenis === "Tambah" ? "+" : "-") + "] " +
@@ -265,17 +284,21 @@ async function simpanLabaTotal(){
     jumlah: nominal
   });
   btn.disabled = false;
-  btn.textContent = "Simpan Laba Total";
   if(!hasil.ok){
+    btn.textContent = idEditLabaTotal ? "Simpan Perubahan" : "Simpan Laba Total";
     await popupGagal(hasil.pesan || "Gagal menyimpan, coba lagi");
     return;
   }
+  idEditLabaTotal = null;
   el("labaTotalTanggal").value = tglStr(new Date());
   el("labaTotalNominal").value = "";
   el("labaTotalKeterangan").value = "";
+  btn.textContent = "Simpan Laba Total";
   el("menuIsiLabaTotal").style.display = "none";
   segarkanMuat(); muatLabaTotal();
-  await popupTersimpan("Laba Total berhasil diisi.");
+  await popupTersimpan(sedangEdit
+    ? "Perubahan Laba Total berhasil disimpan."
+    : "Laba Total berhasil diisi.");
 }
 async function hapusLabaTotal(id){
   const p = isianLabaTotal.find(x => x.id === id);
