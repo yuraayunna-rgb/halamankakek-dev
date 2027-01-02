@@ -5,6 +5,14 @@ const API = location.pathname.includes("halamankakek-dev")
 const QRIS_STATIS = "00020101021126570011ID.DANA.WWW011893600915303853634902090385363490303UMI51440014ID.CO.QRIS.WWW0215ID10266777679430303UMI5204581253033605802ID5922Halaman Kakek, Makanan6011Tasikmalaya61054611563048BCC";
 
 const el = id => document.getElementById(id);
+// Kelompok 16: teks dari data tidak boleh masuk innerHTML mentah.
+// amanTeks untuk isi dan atribut, kutipJs untuk nama di dalam
+// onclick='fungsi(...)' yang dibungkus kutip satu.
+const amanTeks = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const kutipJs = s => String(s ?? "")
+  .replace(/\\/g, "\\\\").replace(/'/g, "\\'")
+  .replace(/\r/g, "\\r").replace(/\n/g, "\\n");
 const rp = n => "Rp" + Number(n).toLocaleString("id-ID");
 const pad = n => String(n).padStart(2, "0");
 const rpSingkat = n => {
@@ -28,7 +36,21 @@ const pisahItem = s => {
   const m = String(s).match(/^(.*) x(\d+)$/);
   return m ? { nama: m[1], qty: +m[2] } : { nama: s, qty: 1 };
 };
+// Kelompok 17: format baru catatan menempel di rincian[].catatan dan
+// sisa catatan di catatanSisa, pesanan lama tetap diurai dari teks
 const pisahCatatan = p => {
+  const rincian = Array.isArray(p.rincian) ? p.rincian : [];
+  if(rincian.some(x => x && "catatan" in x)){
+    const catatanPerItem = {};
+    rincian.forEach(x => {
+      if(x.catatan) catatanPerItem[x.nama] = x.catatan;
+    });
+    const catatanSisa = Array.isArray(p.catatanSisa)
+      ? p.catatanSisa.filter(Boolean)
+      : String(p.catatan || "").split(" | ").map(s => s.trim())
+          .filter(s => s && !/^Diskon\s+\d+%:/.test(s));
+    return { catatanPerItem, catatanSisa };
+  }
   const catatanPerItem = {}, catatanSisa = [];
   const namaItemPesanan =
     String(p.pesanan || "").split(", ").map(s => pisahItem(s).nama);
@@ -148,6 +170,33 @@ const aturPolling = (fn, { jedaAwal, jedaMaks }) => {
       window.removeEventListener("online", saatOnline);
     }
   };
+};
+// Kelompok 19: error halaman dicatat di perangkat dulu, dikirim
+// ke server sesudah action catatError ada. Maksimal 20 catatan,
+// pesan yang sama dalam 10 detik tidak dicatat berulang.
+const catatErrorHalaman = (pesan, sumber) => {
+  try{
+    const antre = JSON.parse(localStorage.getItem("antreErrorHK") || "[]");
+    const kini = Date.now();
+    if(antre.some(x => x.pesan === pesan && kini - x.waktu < 10000)) return;
+    antre.push({ pesan: String(pesan).slice(0, 300),
+      sumber: String(sumber || location.pathname).slice(0, 200), waktu: kini });
+    localStorage.setItem("antreErrorHK", JSON.stringify(antre.slice(-20)));
+  }catch(e){}
+};
+window.addEventListener("error", e =>
+  catatErrorHalaman(e.message || "Error tanpa pesan",
+    (e.filename || "") + ":" + (e.lineno || "")));
+window.addEventListener("unhandledrejection", e =>
+  catatErrorHalaman(e.reason && e.reason.message || e.reason || "Promise gagal"));
+const kirimAntreError = async () => {
+  let antre = [];
+  try{ antre = JSON.parse(localStorage.getItem("antreErrorHK") || "[]"); }
+  catch(e){}
+  if(!antre.length || !tiketAktif()) return;
+  const hasil = await kirimServer(
+    { action: "catatError", tiket: tiketAktif(), error: antre });
+  if(hasil.ok) localStorage.removeItem("antreErrorHK");
 };
 
 // ===== Penyamaran PIN: tampil titik-titik di semua browser =====
@@ -396,7 +445,14 @@ const qrisDinamis = total => {
     nominal + kode.slice(posisi) + "6304";
   return kode + crc16(kode);
 };
+// Kelompok 17: format baru diskon tersimpan sebagai objek,
+// pesanan lama tetap dibaca dari teks catatan
 const diskonDari = p => {
+  if(p.diskon && Number(p.diskon.persen) > 0) return {
+    persen: Number(p.diskon.persen),
+    potongan: Number(p.diskon.potongan) || 0,
+    subtotal: Number(p.diskon.subtotal) || 0
+  };
   const pr = String(p.catatan || "").match(
     /Diskon\s+(\d+)%:\s*[−-]\s*Rp([\d.]+)\s+dari\s+Rp([\d.]+)/);
   if(!pr) return null;
@@ -575,7 +631,7 @@ const chipsVarianEtalase = m => {
   const grups = [...new Set(subs.map(v => v.grup))];
   return grups.map(g => `<div class="baris-chip">${subs
     .filter(v => v.grup === g)
-    .map(v => `<span class="chip">${v.pilihan}${Number(v.harga) > 0 ? " · " + rp(v.harga) : ""}</span>`)
+    .map(v => `<span class="chip">${amanTeks(v.pilihan)}${Number(v.harga) > 0 ? " · " + rp(v.harga) : ""}</span>`)
     .join("")}</div>`).join("");
 };
 let tandaEtalase = "";
@@ -603,9 +659,9 @@ function pilihKategoriEtalase(nama){
 const renderEtalase = () => {
   if(!dataEtalase.katAktif){
     el("daftar").innerHTML = `<div class="grid">${dataEtalase.kategori.map(k => `
-      <div class="kat" onclick="pilihKategoriEtalase('${k.nama}')">
-        <div class="ikon">${k.ikon}</div>
-        <div class="teks"><b>${k.nama}</b><small>${dataEtalase.menu.filter(m => m.kategori === k.nama).length} menu</small></div>
+      <div class="kat" onclick="pilihKategoriEtalase('${kutipJs(k.nama)}')">
+        <div class="ikon">${amanTeks(k.ikon)}</div>
+        <div class="teks"><b>${amanTeks(k.nama)}</b><small>${dataEtalase.menu.filter(m => m.kategori === k.nama).length} menu</small></div>
         <div class="panah">›</div>
       </div>`).join("")}</div>`;
     return;
@@ -617,10 +673,10 @@ const renderEtalase = () => {
       const aktif = isAktifMenu(m);
       return `<div class="item ${aktif ? "" : "habis"}">
         <div class="item-atas">
-          <div class="ikon">${m.ikon}</div>
-          <div class="info"><b>${m.nama}</b>${badgeBestSeller(dataEtalase.bestSeller, m, "badge badge-best")}${m.badge && !/best seller/i.test(m.badge) ? `<span class="badge">${m.badge}</span>` : ""}${aktif ? "" : '<span class="label-habis">HABIS</span>'}
-          <div class="sub-info">${m.kategori} · ${hargaRingkasEtalase(m)}</div>
-          ${m.desc ? `<small>${m.desc}</small>` : ""}</div>
+          <div class="ikon">${amanTeks(m.ikon)}</div>
+          <div class="info"><b>${amanTeks(m.nama)}</b>${badgeBestSeller(dataEtalase.bestSeller, m, "badge badge-best")}${m.badge && !/best seller/i.test(m.badge) ? `<span class="badge">${amanTeks(m.badge)}</span>` : ""}${aktif ? "" : '<span class="label-habis">HABIS</span>'}
+          <div class="sub-info">${amanTeks(m.kategori)} · ${hargaRingkasEtalase(m)}</div>
+          ${m.desc ? `<small>${amanTeks(m.desc)}</small>` : ""}</div>
         </div>
         ${chipsVarianEtalase(m)}
       </div>`;
