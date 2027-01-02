@@ -3173,3 +3173,30 @@ body.halaman-laporan .cepat button {
     transform:scale(1.03);
   }
 }
+
+/* Popup terbuka: layar utama dikunci, tidak ikut bergerak.
+   Semua halaman: modal bawah/tengah, PIN, tanya, QRIS index,
+   dan latar popup admin. */
+body:has(.modalBawah[style*="flex"],
+.modalTengah[style*="flex"],
+#modalPw[style*="flex"],
+#modalTanya[style*="flex"],
+#popupQris[style*="flex"],
+.latar[style*="flex"]) {
+  overflow:hidden;
+  height:100dvh;
+}
+
+.modalBawah,.modalTengah,#modalPw,#modalTanya,#popupQris,
+body.halaman-admin .latar {
+  overscroll-behavior:contain;
+}
+
+/* Kotak popup tengah yang isinya panjang scroll di dalam */
+.kotakBayar,.kotakQrisManual,.kotakQris,.kotakPw,.kotakTanya,
+body.halaman-admin .kotak {
+  max-height:92dvh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
