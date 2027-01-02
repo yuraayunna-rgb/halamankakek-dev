@@ -369,8 +369,6 @@ async function simpanPengeluaran(){
     return;
   }
   const jumlah = jumlahInput;
-  const sumber = el("keluarSumber").value;
-  const caraLebih = document.querySelector('input[name="caraLebih"]:checked').value;
   const sedangEdit = !!idEditPengeluaran;
   const btn = el("btnSimpanKeluar");
   btn.disabled = true;
@@ -378,7 +376,7 @@ async function simpanPengeluaran(){
   const hasil = await kirim({
     action: idEditPengeluaran ? "ubahPengeluaran" : "tambahPengeluaran",
     id: idEditPengeluaran,
-    tanggal, kategori, keterangan, jumlah, sumber, caraLebih
+    tanggal, kategori, keterangan, jumlah
   });
   btn.disabled = false;
   if(!hasil.ok){
