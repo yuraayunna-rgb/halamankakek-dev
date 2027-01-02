@@ -611,13 +611,23 @@ function render(){
     </table>` : `<div class="kosong">Tidak ada penjualan di periode ini</div>`;
   const keluarUrut = [...keluar]
     .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
+  // Sumber anggaran: data lama tanpa sumber dianggap Laba Total.
+  // Kalau nanti bagi dua, tampil rinciannya.
+  const labelSumber = p => {
+    const dariModal = Number(p.dariModal ?? (p.sumber === "Modal Harian" ? p.jumlah : 0));
+    const dariLaba = Number(p.dariLaba ?? (Number(p.jumlah || 0) - dariModal));
+    if(dariModal > 0 && dariLaba > 0)
+      return "Modal " + rp(dariModal) + " + Laba " + rp(dariLaba);
+    return dariModal > 0 ? "Modal Harian" : "Laba Total";
+  };
   el("rincianPengeluaran").innerHTML = keluarUrut.length ? `
     <table>
-      <tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jumlah</th><th class="no-print"></th></tr>
+      <tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Sumber Anggaran</th><th>Jumlah</th><th class="no-print"></th></tr>
       ${keluarUrut.map(p => `<tr>
         <td style="white-space:nowrap">${labelTanggal(p.tanggal)}</td>
         <td style="white-space:nowrap">${amanTeks(p.kategori)}</td>
         <td>${amanTeks(p.keterangan)}</td>
+        <td style="white-space:nowrap">${amanTeks(labelSumber(p))}</td>
         <td style="white-space:nowrap"><b>${rp(p.jumlah)}</b></td>
         <td class="no-print" style="white-space:nowrap">
           <button class="btn-kecil" onclick="editPengeluaran('${kutipJs(p.id)}')">Edit</button>
@@ -625,7 +635,7 @@ function render(){
         </td>
       </tr>`).join("")}
       <tr>
-        <td colspan="3" style="text-align:right"><b>Total Pengeluaran</b></td>
+        <td colspan="4" style="text-align:right"><b>Total Pengeluaran</b></td>
         <td style="white-space:nowrap"><b>${rp(totalKeluarBiasa)}</b></td>
         <td class="no-print"></td>
       </tr>
