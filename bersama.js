@@ -336,6 +336,8 @@ const loginPin = async ({jenis, namaTiket, wajibIsi, saatBerhasil}) => {
   if(!hasil.ok){ info(hasil.pesan || "PIN salah"); return; }
   sessionStorage.setItem(namaTiket, hasil.tiket);
   kosongkanSamaran(el("pin"));
+  // Kelompok 19: kirim antrean error begitu ada tiket
+  kirimAntreError().catch(() => {});
   saatBerhasil(hasil);
 };
 const enterPin = fn => el("pin").addEventListener("keydown", e => {
