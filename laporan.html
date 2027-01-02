@@ -12,7 +12,7 @@
 <div class="wrap" id="panel" style="display:none">
   <a class="btn-admin no-print" href="admin.html?dari=laporan"><span class="ikon-tombol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Admin</a>
   <h1 class="no-print">Laporan Penjualan</h1>
-  <p class="sub no-print">Hanya pesanan Selesai dan Sudah Bayar yang dihitung · otomatis refresh tiap 3 detik · <span id="info">memuat...</span></p>
+  <p class="sub no-print">Hanya pesanan Selesai dan Sudah Bayar yang dihitung · otomatis refresh · <span id="info">memuat...</span></p>
 
   <div id="judulCetak">
     <h1>HALAMAN KAKEK COFFEE</h1>
@@ -91,18 +91,21 @@ let dataTerakhir = [];
 let pengeluaranTerakhir = [];
 let piutangServer = null;
 let idEditPengeluaran = null;
-let timerMuat = null;
+let pollingMuat = null, tandaLaporan = "";
 
 // Popup sentuh dari bersama.js
 siapkanSentuh({ tanpaPopup: tanpaPopupAdmin() });
 
 const kirim = data => kirimBertiket(data, tiketAdmin(), kembaliKeAdmin);
+const segarkanMuat = () => pollingMuat ? pollingMuat.segarkan() : muat();
 const bukaPanel = () => {
   el("panel").style.display = "block";
   el("keluarTanggal").value = tglStr(new Date());
   cepat("hari");
-  muat();
-  if(!timerMuat) timerMuat = setInterval(muat, 3000);
+  // Kelompok 12: polling adaptif 15 sampai 60 detik,
+  // berhenti saat tab sembunyi
+  if(!pollingMuat)
+    pollingMuat = aturPolling(muat, { jedaAwal: 15000, jedaMaks: 60000 });
 };
 // Hanya tiket Admin yang boleh membuka halaman ini
 gerbangAdmin(bukaPanel);
@@ -136,15 +139,17 @@ function cepat(jenis){
   el("cepatMinggu").classList.toggle("aktif", jenis === "minggu");
   el("cepatBulan").classList.toggle("aktif", jenis === "bulan");
   el("cepatSemua").classList.toggle("aktif", jenis === "semua");
-  render(); muat();
+  render(); segarkanMuat();
 }
 // Tetap function: dipanggil dari onchange di HTML
 function gantiRentang(){
   render();
-  muat();
+  segarkanMuat();
 }
 // Optimasi: hanya menarik rentang tanggal yang dipilih,
-// sisa piutang tetap total semua masa dari server
+// sisa piutang tetap total semua masa dari server.
+// Kelompok 12: mengembalikan true kalau data berubah,
+// supaya jeda polling balik ke 15 detik, diam naik ke 60 detik
 const muat = async () => {
   try{
     const tiket = encodeURIComponent(tiketAdmin());
@@ -158,14 +163,19 @@ const muat = async () => {
     const dataKeluar = await resPengeluaran.json();
     if(dataKeluar.ok === false && dataKeluar.pesan === "Tidak berhak"){
       kembaliKeAdmin();
-      return;
+      return false;
     }
+    const tandaBaru = JSON.stringify(
+      [data.pesanan, dataKeluar.pengeluaran || [], dataKeluar.piutang]);
+    const berubah = tandaBaru !== tandaLaporan;
+    tandaLaporan = tandaBaru;
     dataTerakhir = data.pesanan;
     pengeluaranTerakhir = dataKeluar.pengeluaran || [];
     piutangServer = typeof dataKeluar.piutang === "number" ? dataKeluar.piutang : null;
     el("info").textContent = dataTerakhir.length + " pesanan di periode ini";
-    render();
-  }catch(e){}
+    if(berubah) render();
+    return berubah;
+  }catch(e){ return false; }
 };
 // Tetap function: dipanggil dari onclick di HTML
 function editPengeluaran(id){
@@ -192,7 +202,7 @@ async function hapusPengeluaran(id){
     await popupGagal(hasil.pesan || "Gagal menghapus, coba lagi", "Gagal Menghapus");
     return;
   }
-  muat();
+  segarkanMuat();
   await popupTerhapus("Catatan " + p.kategori + " " + rp(Math.abs(p.jumlah)) + " berhasil dihapus.");
 }
 async function simpanPengeluaran(){
@@ -226,7 +236,7 @@ async function simpanPengeluaran(){
   el("keluarJumlah").value = "";
   btn.textContent = "Simpan";
   el("menuCatatPengeluaran").style.display = "none";
-  muat();
+  segarkanMuat();
   await popupTersimpan(sedangEdit ? "Perubahan berhasil disimpan." : "Catatan berhasil disimpan.");
 }
 const renderGrafik = lunas => {
@@ -337,11 +347,11 @@ const renderGrafik = lunas => {
     ${titik.map((t,i) => `
       <circle cx="${xDari(i)}" cy="${yDari(t.total)}" r="${titik.length <= 7 ? 4.5 : 3}"
         fill="${t.total === maks && maks > 1 ? "#e67e22" : "#fff"}" stroke="#3d5c46" stroke-width="2.5"
-        style="cursor:pointer" onclick="info('${t.labelInfo}: ${rp(t.total)}')">
-        <title>${t.labelInfo}: ${rp(t.total)}</title>
+        style="cursor:pointer" onclick="info('${kutipJs(t.labelInfo)}: ${rp(t.total)}')">
+        <title>${amanTeks(t.labelInfo)}: ${rp(t.total)}</title>
       </circle>
       ${i % langkahLabel === 0 || i === titik.length - 1 ? `
-      <text x="${xDari(i)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#8a9682">${t.label}</text>` : ""}`).join("")}
+      <text x="${xDari(i)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#8a9682">${amanTeks(t.label)}</text>` : ""}`).join("")}
   </svg>`;
   el("infoGrafik").textContent =
     keterangan + " · Total " + rp(totalGrafik) +
@@ -413,7 +423,7 @@ function render(){
   el("menuTerlaris").innerHTML = menuUrut.length ? `
     <table>
       <tr><th>Menu</th><th>Terjual</th></tr>
-      ${menuUrut.map(([nama,qty]) => `<tr><td>${nama}</td><td><b>${qty}</b></td></tr>`).join("")}
+      ${menuUrut.map(([nama,qty]) => `<tr><td>${amanTeks(nama)}</td><td><b>${qty}</b></td></tr>`).join("")}
     </table>` : `<div class="kosong">Tidak ada penjualan di periode ini</div>`;
   const hari = {};
   lunas.forEach(p => {
@@ -439,8 +449,8 @@ function render(){
         const d = diskonDari(p);
         return `<tr>
         <td style="white-space:nowrap">${labelTanggal(tanggalDari(p))}</td>
-        <td style="white-space:nowrap">${p.nota}</td>
-        <td>${p.pesanan.split(", ").join("<br>")}${d
+        <td style="white-space:nowrap">${amanTeks(p.nota)}</td>
+        <td>${p.pesanan.split(", ").map(s => amanTeks(s)).join("<br>")}${d
           ? `<br><span class="barisDiskon">Diskon ${d.persen}% − ${rp(d.potongan)}</span><br><small style="color:#9aa593">dari ${rp(d.subtotal)}</small>`
           : ""}</td>
         <td style="white-space:nowrap"><b>${rp(p.total)}</b></td>
@@ -463,12 +473,12 @@ function render(){
       <tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jumlah</th><th class="no-print"></th></tr>
       ${keluarUrut.map(p => `<tr>
         <td style="white-space:nowrap">${labelTanggal(p.tanggal)}</td>
-        <td style="white-space:nowrap">${p.kategori}</td>
-        <td>${p.keterangan}</td>
+        <td style="white-space:nowrap">${amanTeks(p.kategori)}</td>
+        <td>${amanTeks(p.keterangan)}</td>
         <td style="white-space:nowrap"><b>${rp(p.jumlah)}</b></td>
         <td class="no-print" style="white-space:nowrap">
-          <button class="btn-kecil" onclick="editPengeluaran('${p.id}')">Edit</button>
-          <button class="btn-kecil btn-hapus" onclick="hapusPengeluaran('${p.id}')">Hapus</button>
+          <button class="btn-kecil" onclick="editPengeluaran('${kutipJs(p.id)}')">Edit</button>
+          <button class="btn-kecil btn-hapus" onclick="hapusPengeluaran('${kutipJs(p.id)}')">Hapus</button>
         </td>
       </tr>`).join("")}
       <tr>
@@ -485,14 +495,14 @@ function render(){
       <tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Jumlah</th><th class="no-print"></th></tr>
       ${piutangUrut.map(p => `<tr>
         <td style="white-space:nowrap">${labelTanggal(p.tanggal)}</td>
-        <td style="white-space:nowrap">${p.kategori}</td>
-        <td>${p.keterangan}</td>
+        <td style="white-space:nowrap">${amanTeks(p.kategori)}</td>
+        <td>${amanTeks(p.keterangan)}</td>
         <td style="white-space:nowrap">${p.kategori === "Pinjaman"
           ? `<span class="barisPinjaman">+ ${rp(Math.abs(p.jumlah))}</span>`
           : `<span class="barisDiskon">− ${rp(p.jumlah)}</span>`}</td>
         <td class="no-print" style="white-space:nowrap">
-          <button class="btn-kecil" onclick="editPengeluaran('${p.id}')">Edit</button>
-          <button class="btn-kecil btn-hapus" onclick="hapusPengeluaran('${p.id}')">Hapus</button>
+          <button class="btn-kecil" onclick="editPengeluaran('${kutipJs(p.id)}')">Edit</button>
+          <button class="btn-kecil btn-hapus" onclick="hapusPengeluaran('${kutipJs(p.id)}')">Hapus</button>
         </td>
       </tr>`).join("")}
       <tr>
