@@ -64,7 +64,7 @@
     <h2 style="margin:0;cursor:pointer" onclick="toggleCatatPengeluaran()">➕ Catat Pengeluaran</h2>
     <div id="menuCatatPengeluaran" style="display:none;margin-top:14px">
       <label>Tanggal</label>
-      <input type="date" id="keluarTanggal">
+      <input type="date" id="keluarTanggal" onchange="segarkanSumber()">
       <label>Kategori</label>
       <select id="keluarKategori">
         <option>Gaji Karyawan</option>
@@ -72,10 +72,26 @@
         <option>Pembelian Bahan Baku</option>
         <option>Lainnya</option>
       </select>
+      <label>Sumber Anggaran</label>
+      <select id="keluarSumber" onchange="segarkanSumber()">
+        <option>Laba Total</option>
+        <option>Modal Harian</option>
+      </select>
+      <div id="infoSumber" style="margin:6px 0 2px;font-size:13px;color:#5f7355"></div>
+      <div id="pilihanLebih" style="display:none;margin:8px 0">
+        <label style="display:block;font-weight:400">
+          <input type="radio" name="caraLebih" value="bagi" checked onchange="segarkanSumber()">
+          Bagi dua, sisa modal dipakai, kelebihan dari Laba Total
+        </label>
+        <label style="display:block;font-weight:400">
+          <input type="radio" name="caraLebih" value="laba" onchange="segarkanSumber()">
+          Semua dari Laba Total, modal tidak disentuh
+        </label>
+      </div>
       <label>Keterangan</label>
       <input id="keluarKeterangan" placeholder="Contoh: Gaji Budi, beli kopi 5 kg">
       <label>Jumlah (Rp)</label>
-      <input id="keluarJumlah" type="number" inputmode="numeric" placeholder="Contoh: 150000">
+      <input id="keluarJumlah" type="number" inputmode="numeric" placeholder="Contoh: 150000" oninput="segarkanSumber()">
       <button class="btn" id="btnSimpanKeluar" onclick="simpanPengeluaran()">Simpan</button>
     </div>
   </div>
@@ -128,6 +144,39 @@ gerbangAdmin(bukaPanel);
 function toggleCatatPengeluaran(){
   const menu = el("menuCatatPengeluaran");
   menu.style.display = menu.style.display === "none" ? "block" : "none";
+  if(menu.style.display === "block") segarkanSumber();
+}
+// Sisa Modal Harian pada tanggal tertentu: 200 ribu dikurangi
+// bagian modal dari pengeluaran hari itu. Data lama tanpa sumber
+// dianggap Laba Total, jadi tidak mengurangi modal.
+const sisaModalHarian = tanggal => {
+  const terpakai = pengeluaranTerakhir
+    .filter(p => p.tanggal === tanggal && !isIsianLabaTotal(p) &&
+      p.id !== idEditPengeluaran)
+    .reduce((t,p) => t + Number(p.dariModal ??
+      (p.sumber === "Modal Harian" ? p.jumlah : 0)), 0);
+  return Math.max(0, MODAL_HARIAN - terpakai);
+};
+// Tetap function: dipanggil dari onchange/oninput di HTML
+function segarkanSumber(){
+  const sumber = el("keluarSumber").value;
+  const jumlah = Number(el("keluarJumlah").value || 0);
+  const sisa = sisaModalHarian(el("keluarTanggal").value);
+  const lebih = sumber === "Modal Harian" && jumlah > sisa;
+  el("pilihanLebih").style.display = lebih ? "block" : "none";
+  if(sumber === "Laba Total"){
+    el("infoSumber").textContent = jumlah > 0
+      ? rp(jumlah) + " dari Laba Total" : "";
+  }else if(!lebih){
+    el("infoSumber").textContent =
+      "Sisa Modal Harian hari itu " + rp(sisa) +
+      (jumlah > 0 ? " · " + rp(jumlah) + " dari Modal Harian" : "");
+  }else{
+    const cara = document.querySelector('input[name="caraLebih"]:checked').value;
+    el("infoSumber").textContent = cara === "bagi"
+      ? rp(sisa) + " dari Modal Harian, " + rp(jumlah - sisa) + " dari Laba Total"
+      : rp(jumlah) + " semua dari Laba Total, modal tetap " + rp(sisa);
+  }
 }
 // Tetap function: dipanggil dari onclick di HTML
 function toggleIsiLabaTotal(){
@@ -287,10 +336,12 @@ function editPengeluaran(id){
   idEditPengeluaran = id;
   el("keluarTanggal").value = p.tanggal;
   el("keluarKategori").value = p.kategori;
+  el("keluarSumber").value = p.sumber || "Laba Total";
   el("keluarKeterangan").value = p.keterangan;
   el("keluarJumlah").value = Math.abs(Number(p.jumlah || 0));
   el("btnSimpanKeluar").textContent = "Simpan Perubahan";
   el("menuCatatPengeluaran").style.display = "block";
+  segarkanSumber();
   el("kartuCatatPengeluaran").scrollIntoView({behavior:"smooth"});
 }
 async function hapusPengeluaran(id){
@@ -318,6 +369,8 @@ async function simpanPengeluaran(){
     return;
   }
   const jumlah = jumlahInput;
+  const sumber = el("keluarSumber").value;
+  const caraLebih = document.querySelector('input[name="caraLebih"]:checked').value;
   const sedangEdit = !!idEditPengeluaran;
   const btn = el("btnSimpanKeluar");
   btn.disabled = true;
@@ -325,7 +378,7 @@ async function simpanPengeluaran(){
   const hasil = await kirim({
     action: idEditPengeluaran ? "ubahPengeluaran" : "tambahPengeluaran",
     id: idEditPengeluaran,
-    tanggal, kategori, keterangan, jumlah
+    tanggal, kategori, keterangan, jumlah, sumber, caraLebih
   });
   btn.disabled = false;
   if(!hasil.ok){
@@ -335,8 +388,10 @@ async function simpanPengeluaran(){
   }
   idEditPengeluaran = null;
   el("keluarTanggal").value = tglStr(new Date());
+  el("keluarSumber").value = "Laba Total";
   el("keluarKeterangan").value = "";
   el("keluarJumlah").value = "";
+  segarkanSumber();
   btn.textContent = "Simpan";
   el("menuCatatPengeluaran").style.display = "none";
   segarkanMuat(); muatLabaTotal();
