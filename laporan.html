@@ -224,6 +224,10 @@ function renderLabaTotal(){
   saldoLabaTotal = totalIsian - pengurangLaba;
   const kotak = el("saldoLabaTotal");
   if(kotak) kotak.textContent = rp(saldoLabaTotal);
+  const kotakModal = el("sisaModalHarian");
+  if(kotakModal)
+    kotakModal.textContent =
+      rp(sisaModalHarian(el("sampai").value || tglStr(new Date())));
   const urut = [...isianLabaTotal]
     .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
   el("rincianLabaTotal").innerHTML = urut.length ? `
@@ -597,7 +601,7 @@ function render(){
   el("ringkasan").innerHTML = `
     <div class="kotak utama"><small>LABA TOTAL</small><b id="saldoLabaTotal">${rp(saldoLabaTotal)}</b></div>
     <div class="kotak utama"><small>TOTAL PENJUALAN</small><b>${rp(total)}</b></div>
-    <div class="kotak"><small>MODAL HARIAN</small><b>${rp(MODAL_HARIAN)}</b></div>
+    <div class="kotak"><small>SISA MODAL HARIAN</small><b id="sisaModalHarian">${rp(sisaModalHarian(sampai || tglStr(new Date())))}</b></div>
     <div class="kotak"><small>TRANSAKSI</small><b>${lunas.length}</b></div>
     <div class="kotak"><small>TUNAI · ${tunai.length} TRANSAKSI</small><b>${rp(jumlah(tunai))}</b></div>
     <div class="kotak"><small>QRIS · ${qris.length} TRANSAKSI</small><b>${rp(jumlah(qris))}</b></div>
