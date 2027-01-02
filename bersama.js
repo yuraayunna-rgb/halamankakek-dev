@@ -113,6 +113,42 @@ const pasangLink = (rel, href) => {
   document.head.appendChild(link);
   return link;
 };
+// Kelompok 12: polling pintar, anti tumpang tindih, berhenti saat tab
+// sembunyi, jeda naik kalau tidak ada perubahan, balik cepat kalau ada
+// perubahan. Fungsi yang dipolling mengembalikan true kalau data berubah.
+const aturPolling = (fn, { jedaAwal, jedaMaks }) => {
+  let timer = null, jeda = jedaAwal, jalan = false, berhenti = false;
+  const jadwal = () => {
+    clearTimeout(timer);
+    if(!berhenti && !document.hidden) timer = setTimeout(tick, jeda);
+  };
+  const tick = async () => {
+    if(berhenti || jalan || document.hidden){ jadwal(); return; }
+    jalan = true;
+    let berubah = false;
+    try{ berubah = await fn(); }catch(e){}
+    jalan = false;
+    jeda = berubah ? jedaAwal : Math.min(jeda * 2, jedaMaks);
+    jadwal();
+  };
+  const saatTerlihat = () => {
+    if(document.hidden) clearTimeout(timer);
+    else { jeda = jedaAwal; tick(); }
+  };
+  const saatOnline = () => { jeda = jedaAwal; tick(); };
+  document.addEventListener("visibilitychange", saatTerlihat);
+  window.addEventListener("online", saatOnline);
+  tick();
+  return {
+    segarkan: () => { jeda = jedaAwal; tick(); },
+    berhenti: () => {
+      berhenti = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", saatTerlihat);
+      window.removeEventListener("online", saatOnline);
+    }
+  };
+};
 
 // ===== Penyamaran PIN: tampil titik-titik di semua browser =====
 // Kolomnya teks biasa, bukan password, supaya Chrome tidak menganggapnya
@@ -542,18 +578,23 @@ const chipsVarianEtalase = m => {
     .map(v => `<span class="chip">${v.pilihan}${Number(v.harga) > 0 ? " · " + rp(v.harga) : ""}</span>`)
     .join("")}</div>`).join("");
 };
+let tandaEtalase = "";
 const muatEtalase = async () => {
   const data = await (await fetch(API)).json();
+  const tandaBaru = JSON.stringify(
+    ["menu", "kategori", "varian", "bestSeller"].map(kunci => data[kunci] || []));
+  if(tandaBaru === tandaEtalase) return false;
+  tandaEtalase = tandaBaru;
   ["menu", "kategori", "varian", "bestSeller"].forEach(kunci => {
     dataEtalase[kunci] = data[kunci] || [];
   });
   renderEtalase();
+  return true;
 };
-// Kelompok 11: etalase Index dan LayarQR, muat lalu segarkan tiap 30 detik
-const mulaiEtalase = () => {
-  muatEtalase();
-  setInterval(muatEtalase, 30000);
-};
+// Kelompok 12: etalase Index dan LayarQR, segarkan tiap 30 detik,
+// berhenti saat tab sembunyi, langsung segar saat kembali terlihat
+const mulaiEtalase = () =>
+  aturPolling(muatEtalase, { jedaAwal: 30000, jedaMaks: 30000 });
 // Tetap function: dipanggil dari onclick di HTML
 function pilihKategoriEtalase(nama){
   dataEtalase.katAktif = nama;
