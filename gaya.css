@@ -169,6 +169,7 @@ body.halaman-admin .tombol button,
 body.halaman-kasir #btnManual,
 body.halaman-kasir .tabs button,
 body.halaman-kasir .btn-tambah-pesanan,
+body.halaman-kasir .btn-diskon-kartu,
 body.halaman-kasir .aksi button,
 body.halaman-kasir .uangCepat button,
 body.halaman-kasir .tombolBayar button,
@@ -207,6 +208,7 @@ body.halaman-admin .tombol button:active,
 body.halaman-kasir #btnManual:active,
 body.halaman-kasir .tabs button:active,
 body.halaman-kasir .btn-tambah-pesanan:active,
+body.halaman-kasir .btn-diskon-kartu:active,
 body.halaman-kasir .aksi button:active,
 body.halaman-kasir .uangCepat button:active,
 body.halaman-kasir .tombolBayar button:active,
@@ -231,6 +233,7 @@ body.halaman-laporan .cepat button:active {
 body.halaman-admin .tombol .oke,
 body.halaman-kasir #btnManual,
 body.halaman-kasir .tabs button.aktif,
+body.halaman-kasir .btn-tambah-pesanan,
 body.halaman-kasir .btn-selesai,
 body.halaman-kasir #bayarSimpan,
 body.halaman-kasir #manualSimpan,
@@ -253,7 +256,6 @@ body.halaman-backend .btn-sub,
 body.halaman-admin .btn-pin,
 body.halaman-admin .tombol .batal,
 body.halaman-kasir .tabs button,
-body.halaman-kasir .btn-tambah-pesanan,
 body.halaman-kasir .btn-cetak,
 body.halaman-kasir .btn-hapus,
 body.halaman-kasir .uangCepat button,
@@ -279,6 +281,7 @@ body.halaman-backend .hapus,
 body.halaman-backend .hapus-kat,
 body.halaman-admin .btn-keluar,
 body.halaman-kasir .btn-tolak,
+body.halaman-kasir .btn-diskon-kartu,
 body.halaman-kasir .btnXCatatan,
 body.halaman-laporan .btn-hapus {
   --atas: #fff0f0;
@@ -1822,13 +1825,21 @@ body.halaman-kasir .barisTambah {
   margin-top:6px;
 }
 
-body.halaman-kasir .btn-tambah-pesanan {
-  border: 1.5px solid #5f7355;
-  color: #3d5c46;
+body.halaman-kasir .btn-tambah-pesanan,
+body.halaman-kasir .btn-diskon-kartu {
   padding: 7px 14px;
   border-radius: 999px;
   font-size: 12px;
-  box-shadow:0 3px 9px rgba(36,56,43,.07);
+}
+
+body.halaman-kasir .btn-tambah-pesanan {
+  color: #fff;
+  box-shadow:0 7px 16px rgba(36,56,43,.2);
+}
+
+body.halaman-kasir .btn-diskon-kartu {
+  color: #c0392b;
+  box-shadow:0 3px 9px rgba(192,57,43,.1);
 }
 
 body.halaman-kasir .nama {
@@ -2672,6 +2683,7 @@ body.halaman-admin .tombol button,
 body.halaman-kasir #btnManual,
 body.halaman-kasir .tabs button,
 body.halaman-kasir .btn-tambah-pesanan,
+body.halaman-kasir .btn-diskon-kartu,
 body.halaman-kasir .aksi button,
 body.halaman-kasir .uangCepat button,
 body.halaman-kasir .tombolBayar button,
