@@ -117,6 +117,7 @@
 <script>
 let dataTerakhir = [];
 let pengeluaranTerakhir = [];
+let pengeluaranSemua = [];
 let isianLabaTotal = [];
 let saldoLabaTotal = 0;
 const MODAL_HARIAN = 200000;
@@ -146,15 +147,23 @@ function toggleCatatPengeluaran(){
   menu.style.display = menu.style.display === "none" ? "block" : "none";
   if(menu.style.display === "block") segarkanSumber();
 }
+// Angka dari backend bisa berupa "" atau null kalau kolomnya
+// kosong, itu dianggap belum ada, bukan nol.
+// Data lama tanpa sumber dianggap Laba Total semua.
+const angkaAda = v => (v === "" || v === null || v === undefined)
+  ? null : Number(v);
+const dariModalDari = p => angkaAda(p.dariModal) ??
+  (p.sumber === "Modal Harian" ? Number(p.jumlah || 0) : 0);
+const dariLabaDari = p => angkaAda(p.dariLaba) ??
+  (Number(p.jumlah || 0) - dariModalDari(p));
 // Sisa Modal Harian pada tanggal tertentu: 200 ribu dikurangi
-// bagian modal dari pengeluaran hari itu. Data lama tanpa sumber
-// dianggap Laba Total, jadi tidak mengurangi modal.
+// bagian modal dari pengeluaran hari itu
 const sisaModalHarian = tanggal => {
-  const terpakai = pengeluaranTerakhir
+  const daftar = pengeluaranSemua.length ? pengeluaranSemua : pengeluaranTerakhir;
+  const terpakai = daftar
     .filter(p => p.tanggal === tanggal && !isIsianLabaTotal(p) &&
       p.id !== idEditPengeluaran)
-    .reduce((t,p) => t + Number(p.dariModal ??
-      (p.sumber === "Modal Harian" ? p.jumlah : 0)), 0);
+    .reduce((t,p) => t + dariModalDari(p), 0);
   return Math.max(0, MODAL_HARIAN - terpakai);
 };
 // Tetap function: dipanggil dari onchange/oninput di HTML
@@ -194,7 +203,8 @@ async function muatLabaTotal(){
     const tiket = encodeURIComponent(tiketAdmin());
     const res = await fetch(API + "?action=pengeluaran&tiket=" + tiket);
     const data = await res.json();
-    isianLabaTotal = (data.pengeluaran || []).filter(isIsianLabaTotal);
+    pengeluaranSemua = data.pengeluaran || [];
+    isianLabaTotal = pengeluaranSemua.filter(isIsianLabaTotal);
     renderLabaTotal();
   }catch(e){}
 }
@@ -203,7 +213,14 @@ function renderLabaTotal(){
     String(p.keterangan || "").startsWith("[Laba Total -]")
       ? -Math.abs(Number(p.jumlah || 0))
       : Math.abs(Number(p.jumlah || 0));
-  saldoLabaTotal = isianLabaTotal.reduce((t,p) => t + nilaiIsian(p), 0);
+  // Pengeluaran bersumber Laba Total mengurangi saldo.
+  // Bagi dua: yang mengurangi hanya bagian dari Laba.
+  const pengurangLaba = pengeluaranSemua
+    .filter(p => !isIsianLabaTotal(p) &&
+      p.kategori !== "Pinjaman" && p.kategori !== "Pembayaran Piutang")
+    .reduce((t,p) => t + dariLabaDari(p), 0);
+  const totalIsian = isianLabaTotal.reduce((t,p) => t + nilaiIsian(p), 0);
+  saldoLabaTotal = totalIsian - pengurangLaba;
   const kotak = el("saldoLabaTotal");
   if(kotak) kotak.textContent = rp(saldoLabaTotal);
   const urut = [...isianLabaTotal]
@@ -220,6 +237,12 @@ function renderLabaTotal(){
         </td>
       </tr>`).join("")}
     </table>` : `<div class="kosong">Belum ada isian Laba Total</div>`;
+  el("rincianLabaTotal").innerHTML += `
+    <div style="margin-top:10px;font-size:14px">
+      Isian Laba Total <b>${rp(totalIsian)}</b> ·
+      Pengeluaran dari Laba Total <b>− ${rp(pengurangLaba)}</b> ·
+      Saldo <b>${rp(saldoLabaTotal)}</b>
+    </div>`;
 }
 async function simpanLabaTotal(){
   const tanggal = el("labaTotalTanggal").value;
@@ -337,6 +360,8 @@ function editPengeluaran(id){
   el("keluarTanggal").value = p.tanggal;
   el("keluarKategori").value = p.kategori;
   el("keluarSumber").value = p.sumber || "Laba Total";
+  document.querySelector('input[name="caraLebih"][value="' +
+    (dariModalDari(p) > 0 && dariLabaDari(p) > 0 ? "bagi" : "laba") + '"]').checked = true;
   el("keluarKeterangan").value = p.keterangan;
   el("keluarJumlah").value = Math.abs(Number(p.jumlah || 0));
   el("btnSimpanKeluar").textContent = "Simpan Perubahan";
@@ -369,6 +394,8 @@ async function simpanPengeluaran(){
     return;
   }
   const jumlah = jumlahInput;
+  const sumber = el("keluarSumber").value;
+  const caraLebih = document.querySelector('input[name="caraLebih"]:checked').value;
   const sedangEdit = !!idEditPengeluaran;
   const btn = el("btnSimpanKeluar");
   btn.disabled = true;
@@ -376,7 +403,7 @@ async function simpanPengeluaran(){
   const hasil = await kirim({
     action: idEditPengeluaran ? "ubahPengeluaran" : "tambahPengeluaran",
     id: idEditPengeluaran,
-    tanggal, kategori, keterangan, jumlah
+    tanggal, kategori, keterangan, jumlah, sumber, caraLebih
   });
   btn.disabled = false;
   if(!hasil.ok){
@@ -612,10 +639,10 @@ function render(){
   const keluarUrut = [...keluar]
     .sort((a,b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
   // Sumber anggaran: data lama tanpa sumber dianggap Laba Total.
-  // Kalau nanti bagi dua, tampil rinciannya.
+  // Kalau bagi dua, tampil rinciannya.
   const labelSumber = p => {
-    const dariModal = Number(p.dariModal ?? (p.sumber === "Modal Harian" ? p.jumlah : 0));
-    const dariLaba = Number(p.dariLaba ?? (Number(p.jumlah || 0) - dariModal));
+    const dariModal = dariModalDari(p);
+    const dariLaba = dariLabaDari(p);
     if(dariModal > 0 && dariLaba > 0)
       return "Modal " + rp(dariModal) + " + Laba " + rp(dariLaba);
     return dariModal > 0 ? "Modal Harian" : "Laba Total";
