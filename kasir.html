@@ -694,7 +694,7 @@ return `<div class="barisItem"><span>${amanTeks(nama)} x${qty}</span><span class
 }).join("");
 return `<div class="order ${amanTeks(String(p.status).toLowerCase())} ${menunggu?"verifikasi":""}">
 <div class="atas"><div class="waktu">${tanggalTampil(p)} · ${amanTeks(jamDari(p))} · ${amanTeks(p.nota)}</div></div>
-${p.status==="Baru"&&p.bayar==="Belum Bayar"?`<div class="barisTambah" style="flex-direction:column;align-items:flex-end;gap:6px"><button class="btn-tambah-pesanan" onclick="bukaTambahPesanan('${kutip(p.nota)}')">+ Tambah Pesanan</button><button class="btn-tambah-pesanan" onclick="bukaDiskon('${kutip(p.nota)}')">🏷️ Diskon${diskon?" "+diskon.persen+"%":""}</button></div>`:""}
+${p.status==="Baru"&&p.bayar==="Belum Bayar"?`<div class="barisTambah" style="flex-direction:column;align-items:flex-end;gap:6px"><button class="btn-tambah-pesanan" onclick="bukaTambahPesanan('${kutip(p.nota)}')">+ Tambah Pesanan</button><button class="btn-diskon-kartu" onclick="bukaDiskon('${kutip(p.nota)}')">🏷️ Diskon${diskon?" "+diskon.persen+"%":""}</button></div>`:""}
 <div class="nama">${amanTeks(p.nama)}</div>
 <div class="isi">${isiRincian}</div>
 ${diskon?`<div class="barisDiskonOrder"><span>Diskon ${diskon.persen}% <small style="font-weight:400">dari ${rp(diskon.subtotal)}</small></span><span>− ${rp(diskon.potongan)}</span></div>`:""}
@@ -710,11 +710,10 @@ ${p.status!=="Baru"?"":menunggu?`
 <button class="btn-verif" onclick="bayar('${kutip(p.nota)}','Sudah Bayar')">✔️ Verifikasi</button>
 <button class="btn-tolak" onclick="bayar('${kutip(p.nota)}','Belum Bayar')">✖️ Tolak Bayar</button>
 `:sudah?`
-<button class="btn-belum" onclick="bayar('${kutip(p.nota)}','Belum Bayar')">↩️ Belum Bayar</button>
+<button class="btn-belum" onclick="bayar('${kutip(p.nota)}','Belum Bayar')">↩️ Batal Bayar</button>
 `:`
 <button class="btn-bayar" onclick="bukaPilihBayar('${kutip(p.nota)}')">💰 Bayar</button>
 `}
-${p.status!=="Ditolak"&&p.status!=="Selesai"?`<button class="btn-tolak" onclick="tolak('${kutip(p.nota)}')">🚫 Tolak</button>`:""}
 <button class="btn-cetak" onclick="cetakNota('${kutip(p.nota)}')">🖨️ Cetak Nota</button>
 ${p.status==="Selesai"?`<button class="btn-batal-selesai" onclick="batalSelesai('${kutip(p.nota)}')">↩️ Batal Selesai</button>`:""}
 ${p.status!=="Selesai"&&p.bayar!=="Sudah Bayar"?`<button class="btn-hapus" onclick="hapus('${kutip(p.nota)}')">🗑️ Hapus</button>`:""}
@@ -894,14 +893,9 @@ await post({action:"ubahStatus",nota,status:"Baru"});
 gantiTab("masuk");
 }
 async function bayar(nota,bayar){
-if(bayar==="Belum Bayar"&&!(await mintaPinAdmin("Ubah jadi Belum Bayar")))return;
+if(bayar==="Belum Bayar"&&!(await mintaPinAdmin("Batal bayar, ubah jadi Belum Bayar")))return;
 if(bayar==="Belum Bayar"){delete nominalBayar[nota];simpanNominalBayar()}
 post({action:"ubahBayar",nota,bayar});
-}
-async function tolak(nota){
-if(!(await mintaPinAdmin("Tolak pesanan ini")))return;
-if(await tanya("Tolak pesanan ini?",{ikon:"🚫",judul:"Tolak Pesanan",oke:"Tolak",bahaya:true}))
-ubah(nota,"Ditolak");
 }
 async function hapus(nota){
 if(!(await mintaPinAdmin("Hapus pesanan ini")))return;
