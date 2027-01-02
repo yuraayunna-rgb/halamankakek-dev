@@ -19,7 +19,7 @@
 <div class="wrap" id="panel" style="display:none">
 <a class="btn-admin" id="btnAdmin" href="admin.html?dari=kasir"><span class="ikon-tombol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Admin</a>
 <h1>Kasir</h1>
-<p class="sub">Otomatis refresh tiap 3 detik · <span id="info">memuat...</span></p>
+<p class="sub">Otomatis refresh · <span id="info">memuat...</span></p>
 <button class="btn" id="btnManual" onclick="bukaManual()">+ Pesanan Manual</button>
 <div class="tabs">
 <button id="tabMasuk" class="aktif" onclick="gantiTab('masuk')">📥 Pesanan Masuk</button>
@@ -110,11 +110,14 @@ el("panel").style.display="none";
 el("login").style.display="block";
 }
 };
-const kutip=s=>s.replace(/'/g,"\\'");
+// Kelompok 16: kutip nama di onclick memakai kutipJs dari bersama
+const kutip=kutipJs;
 let notaDikenal=null,audioCtx=null,tabAktif="masuk",dataTerakhir=[],hargaMenu={},semuaVarian=[],tanggalFilter="";
 let semuaMenuManual=[],semuaKategoriManual=[],keranjang={},pilihanVar={},kategoriManualAktif="",diskonPersen=0,cariManual="";
 let catatanTerbuka=new Set(),notaQrisManual=null,adaVerif=false,timerVerif=null,timerPopupKeranjang=null;
 let nominalBayar={},sudahMulai=false,modeEdit=null,menuTermuat=false;
+let pollingMuat=null,pollingMenu=null,tandaPesanan="",tandaMenu="";
+const segarkanMuat=()=>pollingMuat?pollingMuat.segarkan():muat();
 try{nominalBayar=JSON.parse(localStorage.getItem("nominalBayarHK")||"{}")}catch(e){}
 const simpanNominalBayar=()=>localStorage.setItem("nominalBayarHK",JSON.stringify(nominalBayar));
 const cariNota=nota=>dataTerakhir.find(x=>x.nota===nota);
@@ -142,7 +145,7 @@ const bukaPanel=()=>{
 el("login").style.display="none";
 el("panel").style.display="block";
 if(!sudahMulai){sudahMulai=true;masuk()}
-else muat();
+else segarkanMuat();
 };
 // Login PIN dari bersama.js, dipanggil dari onclick di HTML
 const masukLayar=()=>loginPin({
@@ -182,20 +185,30 @@ const muatMenu=async ()=>{
 try{
 const data=await ambilJson(API);
 if(!data||!Array.isArray(data.menu))throw new Error("menu kosong");
+const tandaBaru=JSON.stringify([data.menu,data.varian||[],data.kategori||[]]);
+const berubah=tandaBaru!==tandaMenu;
+tandaMenu=tandaBaru;
 data.menu.forEach(m=>hargaMenu[m.nama]=Number(m.harga));
 semuaVarian=data.varian||[];semuaMenuManual=data.menu||[];semuaKategoriManual=data.kategori||[];
 menuTermuat=true;
+if(berubah){
 renderDaftar();
 if(el("modalManual").style.display==="flex")renderManual();
+}
+return berubah;
 }catch(e){
 setTimeout(muatMenu,3000);
+return false;
 }
 };
 const masuk=()=>{
 pancingSuara();jagaLayar();aturReloadBesar();
-muat();setInterval(muat,3000);
-muatMenu();
-setInterval(()=>{if(el("modalManual").style.display!=="flex")muatMenu()},30000);
+// Kelompok 12: pesanan jeda 3 sampai 10 detik, menu 30 detik
+// dan berhenti selama modal manual terbuka
+pollingMuat=aturPolling(muat,{jedaAwal:3000,jedaMaks:10000});
+pollingMenu=aturPolling(
+async ()=>el("modalManual").style.display==="flex"?false:muatMenu(),
+{jedaAwal:30000,jedaMaks:30000});
 };
 const varianDari=m=>semuaVarian.filter(v=>cocokVarian(v,m)&&isAktifMenu(v));
 const kombinasiManual=i=>{
@@ -309,7 +322,7 @@ const tutupKeranjangManual=()=>tampil("modalKeranjangManual");
 
 const renderManual=()=>{
 el("chipKategoriManual").innerHTML=["Semua",...semuaKategoriManual.map(k=>k.nama)].map(k=>
-`<button class="${k===kategoriManualAktif?"aktif":""}" onclick="pilihKategoriManual('${k}')">${k}</button>`).join("");
+`<button class="${k===kategoriManualAktif?"aktif":""}" onclick="pilihKategoriManual('${kutip(k)}')">${amanTeks(k)}</button>`).join("");
 el("daftarMenuManual").innerHTML=semuaMenuManual.map((m,i)=>({m,i}))
 .filter(({m})=>isAktifMenu(m)&&(cariManual
 ?m.nama.toLowerCase().includes(cariManual)
@@ -323,15 +336,15 @@ const teksHarga=k?rp(k.harga):!hasilHarga||!hasilHarga.max?rp(m.harga)
 :hasilHarga.min===hasilHarga.max?rp(hasilHarga.min)
 :rp(hasilHarga.min)+" - "+rp(hasilHarga.max);
 return `<div class="menuManual"><div class="kepala">
-<div class="ikon">${m.ikon||"🍽️"}</div>
-<div class="info"><b>${m.nama}</b><br><small>${m.kategori} · ${teksHarga}</small></div>
+<div class="ikon">${amanTeks(m.ikon||"🍽️")}</div>
+<div class="info"><b>${amanTeks(m.nama)}</b><br><small>${amanTeks(m.kategori)} · ${teksHarga}</small></div>
 <div class="qtyManual">
 <button onclick="ubahQtyManual(${i},-1)">−</button><b>${qty}</b>
 <button class="tambah" onclick="ubahQtyManual(${i},1)">+</button>
 </div></div>
 ${grups.map(g=>`<div class="chipVar">${vars.filter(v=>v.grup===g).map(v=>
 `<button class="${(pilihanVar[i]||{})[g]===v.pilihan?"aktif":""}"
-onclick="pilihVarManual(${i},'${g}','${v.pilihan}')">${v.pilihan}${Number(v.harga)>0?" · "+rp(v.harga):""}</button>`).join("")}</div>`).join("")}
+onclick="pilihVarManual(${i},'${kutip(g)}','${kutip(v.pilihan)}')">${amanTeks(v.pilihan)}${Number(v.harga)>0?" · "+rp(v.harga):""}</button>`).join("")}</div>`).join("")}
 </div>`;
 }).join("")||(cariManual?`<div class="kosong">Menu tidak ditemukan</div>`
 :!menuTermuat?`<div class="kosong">Menu sedang dimuat, tunggu sebentar...</div>`
@@ -342,7 +355,7 @@ el("barManualItem").textContent=jmlItem+" item";
 el("barManualTotal").textContent=rp(totalKeranjang());
 el("isiKeranjangManual").innerHTML=items.length?items.map(x=>`
 <div class="barisKeranjang">
-<div class="info"><b>${x.nama}</b><br><small>${rp(x.harga)}</small></div>
+<div class="info"><b>${amanTeks(x.nama)}</b><br><small>${rp(x.harga)}</small></div>
 <div class="qtyKeranjang">
 <button onclick="ubahQtyKeranjang('${kutip(x.nama)}',-1)">−</button><b>${x.qty}</b>
 <button onclick="ubahQtyKeranjang('${kutip(x.nama)}',1)">+</button>
@@ -351,8 +364,8 @@ el("isiKeranjangManual").innerHTML=items.length?items.map(x=>`
 </div>
 ${catatanTerbuka.has(x.nama)||x.catatan.trim()?`
 <div class="barisCatatan">
-<input class="catatanKeranjang" data-catatan="${x.nama.replace(/"/g,"&quot;")}" placeholder="catatan"
-value="${x.catatan.replace(/"/g,"&quot;")}" oninput="ubahCatatanManual('${kutip(x.nama)}',this.value)">
+<input class="catatanKeranjang" data-catatan="${amanTeks(x.nama)}" placeholder="catatan"
+value="${amanTeks(x.catatan)}" oninput="ubahCatatanManual('${kutip(x.nama)}',this.value)">
 <button type="button" class="btnXCatatan" onclick="batalCatatan('${kutip(x.nama)}')">X</button>
 </div>`:`<button type="button" class="btnCatatan" onclick="bukaCatatan('${kutip(x.nama)}')">+ catatan</button>`}`).join("")
 :`<div class="kosong">Keranjang kosong</div>`;
@@ -388,28 +401,32 @@ if(nilaiDiskon()>0)
 bagianCatatan.push("Diskon "+diskonPersen+"%: −"+rp(nilaiDiskon())+" dari "+rp(subtotalKeranjang()));
 const catatan=bagianCatatan.join(" | ");
 const pesanan=items.map(x=>x.nama+" x"+x.qty).join(", ");
-const rincian=items.map(x=>({nama:x.nama,harga:x.harga,qty:x.qty}));
+// Kelompok 17: catatan menempel per item, diskon sebagai objek,
+// teks catatan lama tetap dikirim selama server belum beralih
+const rincian=items.map(x=>({nama:x.nama,harga:x.harga,qty:x.qty,catatan:x.catatan.trim()}));
+const catatanSisa=modeEdit?modeEdit.catatanSisa:[];
+const diskon=nilaiDiskon()>0?{persen:diskonPersen,potongan:nilaiDiskon(),subtotal:subtotalKeranjang()}:null;
 const btn=el("manualSimpan");
 btn.disabled=true;btn.textContent="Menyimpan...";
 let hasil;
 try{
 if(modeEdit){
 const notaEdit=modeEdit.nota;
-hasil=await kirim({action:"ubahPesanan",nota:notaEdit,pesanan,catatan,total,rincian,tiketDiskon:tiketDiskonTerakhir});
+hasil=await kirim({action:"ubahPesanan",nota:notaEdit,pesanan,catatan,catatanSisa,diskon,total,rincian,tiketDiskon:tiketDiskonTerakhir});
 btn.disabled=false;btn.textContent="Simpan Perubahan";
 if(!hasil.ok)return popupGagal(hasil.pesan||"Gagal menyimpan, coba lagi");
-tutupManual();gantiTab("masuk");muat();
+tutupManual();gantiTab("masuk");
 await popupPesanan("Pesanan Berhasil Diperbarui",notaEdit,total);
 return;
 }
 hasil=await kirim({action:"pesan",
 nama:el("manualNama").value.trim()||"Kasir",
-pesanan,catatan,total,metode:"❌",rincian,tiketDiskon:tiketDiskonTerakhir});
+pesanan,catatan,catatanSisa,diskon,total,metode:"❌",rincian,tiketDiskon:tiketDiskonTerakhir});
 btn.disabled=false;btn.textContent="Simpan Pesanan";
 if(!hasil.ok||!hasil.nota)return popupGagal(hasil.pesan||"Gagal menyimpan, coba lagi");
 const notaBaru=hasil.nota;
 if(notaDikenal&&!notaDikenal.includes(notaBaru))notaDikenal.push(notaBaru);
-tutupManual();gantiTab("masuk");muat();
+tutupManual();gantiTab("masuk");
 await popupPesanan("Pesanan Berhasil Dibuat",notaBaru,total);
 }catch(e){
 btn.disabled=false;
@@ -422,7 +439,7 @@ const nota=notaQrisManual,p=cariNota(nota);
 tampil("modalQrisManual");notaQrisManual=null;
 if(nota&&p&&isQris(p)&&p.bayar!=="Sudah Bayar")
 await kirim({action:"ubahMetode",nota,metode:"❌"});
-muat();
+segarkanMuat();
 }
 async function verifManual(){
 const nota=notaQrisManual;
@@ -449,7 +466,7 @@ tutupPilihBayar();
 if(!nota)return;
 await kirim({action:"ubahMetode",nota,metode:"❌"});
 if(p)p.metode="❌";
-muat();
+segarkanMuat();
 }
 const tutupPilihBayar=()=>{tampil("modalPilihBayar");pilihBayarNota=null};
 // Tetap function: dipanggil dari onclick di HTML
@@ -487,11 +504,11 @@ el("tabMasuk").classList.toggle("aktif",tab==="masuk");
 el("tabSelesai").classList.toggle("aktif",tab==="selesai");
 el("filterTanggal").style.display=tab==="selesai"?"flex":"none";
 if(tab==="selesai"){tanggalFilter=tanggalHariIni();el("pilihTanggal").value=tanggalFilter}
-renderDaftar();muat();
+renderDaftar();segarkanMuat();
 }
 function gantiTanggal(tgl){
 tanggalFilter=tgl||tanggalHariIni();
-el("pilihTanggal").value=tanggalFilter;renderDaftar();muat();
+el("pilihTanggal").value=tanggalFilter;renderDaftar();segarkanMuat();
 }
 const tanggalHariIni=()=>tglStr(new Date());
 const tanggalTampil=p=>{
@@ -545,9 +562,11 @@ adaVerif=false;clearInterval(timerVerif);timerVerif=null;
 }
 };
 // Optimasi: hanya pesanan hari ini plus yang menggantung,
-// tab Selesai tanggal lain ikut menarik tanggal itu
+// tab Selesai tanggal lain ikut menarik tanggal itu.
+// Kelompok 12: mengembalikan true kalau pesanan berubah,
+// supaya jeda polling balik ke 3 detik, diam naik ke 10 detik
 const muat=async ()=>{
-if(!tiketAktif())return;
+if(!tiketAktif())return false;
 try{
 const tiket=encodeURIComponent(tiketAktif());
 const urls=[API+"?action=pesanan&lingkup=kasir&tiket="+tiket];
@@ -562,9 +581,15 @@ notaDikenal=[...new Set([...(notaDikenal||[]),...gabung.map(p=>p.nota)])];
 const verif=gabung.filter(p=>p.bayar==="Menunggu Verifikasi").length;
 cekVerif(verif);
 el("info").textContent=verif?"⏳ "+verif+" menunggu verifikasi":"tidak ada verifikasi tertunda";
-dataTerakhir=gabung;renderDaftar();
+const tandaBaru=JSON.stringify(gabung);
+const berubah=tandaBaru!==tandaPesanan;
+tandaPesanan=tandaBaru;
+dataTerakhir=gabung;
+if(berubah)renderDaftar();
+return berubah;
 }catch(e){
 el("info").textContent="⚠️ gagal memuat, mencoba lagi...";
+return false;
 }
 };
 const renderOmzet=()=>{
@@ -578,7 +603,7 @@ const totalDiskon=lunas.reduce((t,p)=>t+(diskonDari(p)?.potongan||0),0);
 const labelTgl=tgl===tanggalHariIni()?"Hari Ini":formatTanggal(tgl);
 kotak.style.display="grid";
 kotak.innerHTML=`
-<div class="kotak utama"><small>TOTAL PENJUALAN · ${labelTgl.toUpperCase()}</small><b>${rp(jumlah(lunas))}</b></div>
+<div class="kotak utama"><small>TOTAL PENJUALAN · ${amanTeks(labelTgl.toUpperCase())}</small><b>${rp(jumlah(lunas))}</b></div>
 <div class="kotak"><small>TRANSAKSI</small><b>${lunas.length}</b></div>
 <div class="kotak"><small>TUNAI · ${tunai.length} TRANSAKSI</small><b>${rp(jumlah(tunai))}</b></div>
 <div class="kotak"><small>QRIS · ${qris.length} TRANSAKSI</small><b>${rp(jumlah(qris))}</b></div>
@@ -598,36 +623,36 @@ const diskon=diskonDari(p);
 const{catatanPerItem,catatanSisa}=pisahCatatan(p);
 const isiRincian=p.pesanan.split(", ").map(s=>{
 const{nama,qty}=pisahItem(s),harga=hargaBeku(p,nama);
-return `<div class="barisItem"><span>${nama} x${qty}</span><span class="rincian">@${rp(harga)} — ${rp(harga*qty)}</span></div>`+
-(catatanPerItem[nama]?`<div class="catatanItem">📝 Catatan: ${catatanPerItem[nama]}</div>`:"");
+return `<div class="barisItem"><span>${amanTeks(nama)} x${qty}</span><span class="rincian">@${rp(harga)} — ${rp(harga*qty)}</span></div>`+
+(catatanPerItem[nama]?`<div class="catatanItem">📝 Catatan: ${amanTeks(catatanPerItem[nama])}</div>`:"");
 }).join("");
-return `<div class="order ${p.status.toLowerCase()} ${menunggu?"verifikasi":""}">
-<div class="atas"><div class="waktu">${tanggalTampil(p)} · ${jamDari(p)} · ${p.nota}</div></div>
-${p.status==="Baru"&&p.bayar==="Belum Bayar"?`<div class="barisTambah"><button class="btn-tambah-pesanan" onclick="bukaTambahPesanan('${p.nota}')">+ Tambah Pesanan</button></div>`:""}
-<div class="nama">${p.nama}</div>
+return `<div class="order ${amanTeks(String(p.status).toLowerCase())} ${menunggu?"verifikasi":""}">
+<div class="atas"><div class="waktu">${tanggalTampil(p)} · ${amanTeks(jamDari(p))} · ${amanTeks(p.nota)}</div></div>
+${p.status==="Baru"&&p.bayar==="Belum Bayar"?`<div class="barisTambah"><button class="btn-tambah-pesanan" onclick="bukaTambahPesanan('${kutip(p.nota)}')">+ Tambah Pesanan</button></div>`:""}
+<div class="nama">${amanTeks(p.nama)}</div>
 <div class="isi">${isiRincian}</div>
 ${diskon?`<div class="barisDiskonOrder"><span>Diskon ${diskon.persen}% <small style="font-weight:400">dari ${rp(diskon.subtotal)}</small></span><span>− ${rp(diskon.potongan)}</span></div>`:""}
-${catatanSisa.length?`<div class="catatan">📝 ${catatanSisa.join(" | ")}</div>`:""}
+${catatanSisa.length?`<div class="catatan">📝 ${amanTeks(catatanSisa.join(" | "))}</div>`:""}
 <div class="bawah"><div class="total">${rp(p.total)}</div><div>
-<span class="tag">${p.metode}</span>
+<span class="tag">${amanTeks(p.metode)}</span>
 <span class="tag ${sudah?"sudah":menunggu?"menunggu":"belum"}">${sudah?"✅ Sudah Bayar":menunggu?"⏳ Menunggu Verifikasi":"❌ Belum Bayar"}</span>
-<span class="tag status">${p.status}</span>
+<span class="tag status">${amanTeks(p.status)}</span>
 </div></div>
 <div class="aksi">
 ${p.status!=="Baru"?"":menunggu?`
 <button class="btn-bayar" disabled>💰 Sudah Bayar</button>
-<button class="btn-verif" onclick="bayar('${p.nota}','Sudah Bayar')">✔️ Verifikasi</button>
-<button class="btn-tolak" onclick="bayar('${p.nota}','Belum Bayar')">✖️ Tolak Bayar</button>
+<button class="btn-verif" onclick="bayar('${kutip(p.nota)}','Sudah Bayar')">✔️ Verifikasi</button>
+<button class="btn-tolak" onclick="bayar('${kutip(p.nota)}','Belum Bayar')">✖️ Tolak Bayar</button>
 `:sudah?`
-<button class="btn-belum" onclick="bayar('${p.nota}','Belum Bayar')">↩️ Belum Bayar</button>
+<button class="btn-belum" onclick="bayar('${kutip(p.nota)}','Belum Bayar')">↩️ Belum Bayar</button>
 `:`
-<button class="btn-bayar" onclick="bukaPilihBayar('${p.nota}')">💰 Bayar</button>
+<button class="btn-bayar" onclick="bukaPilihBayar('${kutip(p.nota)}')">💰 Bayar</button>
 `}
-${p.status!=="Ditolak"&&p.status!=="Selesai"?`<button class="btn-tolak" onclick="tolak('${p.nota}')">🚫 Tolak</button>`:""}
-<button class="btn-cetak" onclick="cetakNota('${p.nota}')">🖨️ Cetak Nota</button>
-${p.status==="Selesai"?`<button class="btn-batal-selesai" onclick="batalSelesai('${p.nota}')">↩️ Batal Selesai</button>`:""}
-${p.status!=="Selesai"&&p.bayar!=="Sudah Bayar"?`<button class="btn-hapus" onclick="hapus('${p.nota}')">🗑️ Hapus</button>`:""}
-${p.status==="Baru"?`<button class="btn-selesai" ${!sudah?"disabled":""} onclick="selesaiPesanan('${p.nota}')">✅ Selesai</button>`:""}
+${p.status!=="Ditolak"&&p.status!=="Selesai"?`<button class="btn-tolak" onclick="tolak('${kutip(p.nota)}')">🚫 Tolak</button>`:""}
+<button class="btn-cetak" onclick="cetakNota('${kutip(p.nota)}')">🖨️ Cetak Nota</button>
+${p.status==="Selesai"?`<button class="btn-batal-selesai" onclick="batalSelesai('${kutip(p.nota)}')">↩️ Batal Selesai</button>`:""}
+${p.status!=="Selesai"&&p.bayar!=="Sudah Bayar"?`<button class="btn-hapus" onclick="hapus('${kutip(p.nota)}')">🗑️ Hapus</button>`:""}
+${p.status==="Baru"?`<button class="btn-selesai" ${!sudah?"disabled":""} onclick="selesaiPesanan('${kutip(p.nota)}')">✅ Selesai</button>`:""}
 </div></div>`;
 }).join("")||`<div class="kosong">${tabAktif==="masuk"?"Tidak ada pesanan masuk":"Tidak ada pesanan selesai di tanggal ini"}</div>`;
 };
@@ -789,7 +814,7 @@ simpanNominalBayar();tutupPembayaran();
 if(ubahTunai)await kirim({action:"ubahMetode",nota,metode:"Tunai"});
 bayar(nota,"Sudah Bayar");
 }
-const post=async data=>{await kirim(data);muat()};
+const post=async data=>{await kirim(data);segarkanMuat()};
 const ubah=(nota,status)=>post({action:"ubahStatus",nota,status});
 // Tetap function: dipanggil dari onclick di HTML
 async function selesaiPesanan(nota){
