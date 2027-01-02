@@ -73,6 +73,10 @@ const idDi = teks => {
   for(const m of teks.matchAll(/\bid="([^"$]+)"/g)) tetap.add(m[1]);
   for(const m of teks.matchAll(/\bid="([^"$]*)\$\{/g)) awalan.push(m[1]);
   for(const m of teks.matchAll(/\.id\s*=\s*"([^"]+)"/g)) tetap.add(m[1]);
+  // Id yang lahir lewat htmlPilihIkon("katIkon") dan
+  // htmlPilihIkon("editMenuIkon" + i) di backend
+  for(const m of teks.matchAll(/htmlPilihIkon\("([^"]+)"\s*\)/g)) tetap.add(m[1]);
+  for(const m of teks.matchAll(/htmlPilihIkon\("([^"]+)"\s*\+/g)) awalan.push(m[1]);
   return { tetap, awalan };
 };
 
